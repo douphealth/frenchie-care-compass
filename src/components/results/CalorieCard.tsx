@@ -38,7 +38,7 @@ const CalorieCard = ({ answers }: { answers: QuizAnswers }) => {
       <div className="text-xs text-muted-foreground space-y-1 mb-3">
         <p><span className="font-bold text-foreground">K-factor used:</span> {mer.k} ({mer.kLabel})</p>
         <p>{mer.kReason}</p>
-        <p className="opacity-70">*Assumes 350 kcal/cup average kibble. Always cross-check your food's label.</p>
+        <p>*Assumes 350 kcal/cup average kibble. Always cross-check your food's label.</p>
       </div>
 
       <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2 py-1 rounded-full">

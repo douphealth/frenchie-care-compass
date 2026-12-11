@@ -6,7 +6,12 @@ const NotFound = () => {
 
   useEffect(() => {
     document.title = 'Page not found | FrenchyFab Care Compass';
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
+    // The SPA answers unknown paths with 200, so keep them out of search indexes.
+    const robots = document.createElement('meta');
+    robots.name = 'robots';
+    robots.content = 'noindex';
+    document.head.appendChild(robots);
+    return () => robots.remove();
   }, [location.pathname]);
 
   return (

@@ -136,13 +136,13 @@ const PaymentSuccess = () => {
         className={`w-20 h-20 rounded-full flex items-center justify-center mb-6 ${status === 'unlocked' || status === 'checking' ? 'bg-success/20' : status === 'restore' ? 'bg-muted' : 'bg-destructive/10'}`}
       >
         {status === 'checking' ? (
-          <Loader2 className="w-10 h-10 text-success animate-spin" />
+          <Loader2 className="w-10 h-10 text-success-ink animate-spin" />
         ) : status === 'unlocked' ? (
-          <CheckCircle2 className="w-10 h-10 text-success" />
+          <CheckCircle2 className="w-10 h-10 text-success-ink" />
         ) : status === 'restore' ? (
           <Mail className="w-10 h-10 text-primary" />
         ) : (
-          <AlertCircle className="w-10 h-10 text-destructive" />
+          <AlertCircle className="w-10 h-10 text-destructive-ink" />
         )}
       </motion.div>
 

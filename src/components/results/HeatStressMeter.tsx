@@ -73,16 +73,16 @@ const HeatStressMeter = ({ onZoneChange }: Props) => {
             <span className="text-xs font-bold uppercase text-muted-foreground">Current temp</span>
             <span className="text-2xl font-black text-foreground">{tempF}°F</span>
           </div>
-          <Slider value={[tempF]} onValueChange={(v) => setTempF(v[0])} min={50} max={100} step={1} />
+          <Slider value={[tempF]} onValueChange={(v) => setTempF(v[0])} min={50} max={100} step={1} thumbLabel="Current temperature in °F" />
           <div className="flex justify-between text-[10px] text-muted-foreground">
             <span>50°F</span><span>80°F caution</span><span>100°F</span>
           </div>
 
           <div className={`rounded-xl p-3 text-xs font-semibold border-2 ${
-            risk.zone === 'safe' ? 'bg-success/15 text-success border-success/30'
-            : risk.zone === 'caution' ? 'bg-warning/15 text-warning border-warning/40'
-            : risk.zone === 'danger' ? 'bg-orange-500/15 text-orange-700 border-orange-400'
-            : 'bg-destructive/15 text-destructive border-destructive/40'
+            risk.zone === 'safe' ? 'bg-success/15 text-success-ink border-success/30'
+            : risk.zone === 'caution' ? 'bg-warning/15 text-warning-ink border-warning/40'
+            : risk.zone === 'danger' ? 'bg-orange-500/15 text-orange-800 border-orange-400'
+            : 'bg-destructive/15 text-destructive-ink border-destructive/40'
           }`}>
             <div className="font-black uppercase tracking-wide text-[10px] mb-1">
               Zone: {zoneLabel[risk.zone]}

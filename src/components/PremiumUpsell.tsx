@@ -152,7 +152,7 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
         className="glass-card rounded-2xl p-5 mb-6 space-y-3"
       >
         <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-success" />
+          <CheckCircle2 className="w-4 h-4 text-success-ink" />
           Everything inside the Vault
         </h3>
         <ul className="space-y-2">
@@ -164,7 +164,7 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
               transition={{ duration: 0.3, delay: 0.35 + i * 0.04 }}
               className="flex items-start gap-2.5 text-sm text-foreground/90"
             >
-              <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-success-ink shrink-0 mt-0.5" />
               {f}
             </motion.li>
           ))}

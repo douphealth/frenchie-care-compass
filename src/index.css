@@ -28,6 +28,10 @@
 
     --warning: 32 95% 52%;
     --warning-foreground: 20 45% 11%;
+    /* Text shades of the status colours that pass WCAG AA (4.5:1) on white and on their 15% tints. */
+    --warning-ink: 28 90% 30%;
+    --success-ink: 152 70% 24%;
+    --destructive-ink: 4 75% 38%;
 
     --destructive: 4 78% 50%;
     --destructive-foreground: 0 0% 100%;

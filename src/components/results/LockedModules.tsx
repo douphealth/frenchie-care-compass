@@ -35,7 +35,7 @@ const LockedModules = ({ onUpgrade, unlocked, teaserTitle, program, modules = []
             <p className="text-sm text-muted-foreground">Loading your Care Vault from the server…</p>
           )}
           {vaultState === 'error' && (
-            <p className="text-sm text-destructive">The vault could not be loaded. It stays locked until the server confirms this purchase.</p>
+            <p className="text-sm text-destructive-ink">The vault could not be loaded. It stays locked until the server confirms this purchase.</p>
           )}
           {program && (
           <>
