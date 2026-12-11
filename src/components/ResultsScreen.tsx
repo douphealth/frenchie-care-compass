@@ -186,10 +186,10 @@ const ResultsScreen = ({ plan, answers, onStartOver, onUpgrade }: Props) => {
 
           <div className="flex items-center justify-center gap-3 mt-3 no-print">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground bg-muted/50 px-3 py-1.5 rounded-full">
-              <Shield className="w-3.5 h-3.5 text-success" /> Educational
+              <Shield className="w-3.5 h-3.5 text-success-ink" /> Educational
             </span>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground bg-muted/50 px-3 py-1.5 rounded-full">
-              <Award className="w-3.5 h-3.5 text-warning" /> Breed-Specific
+              <Award className="w-3.5 h-3.5 text-warning-ink" /> Breed-Specific
             </span>
           </div>
         </motion.div>

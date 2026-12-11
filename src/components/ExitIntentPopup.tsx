@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { X, Gift, ArrowRight } from 'lucide-react';
@@ -31,6 +31,23 @@ const ExitIntentPopup = ({ onStartQuiz }: Props) => {
     setShow(false);
     sessionStorage.setItem('exit_intent_dismissed', 'true');
   };
+
+  // Keyboard support for the modal: focus the main action on open, close on Escape, restore focus on close.
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!show) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const focusTimer = window.setTimeout(() => primaryRef.current?.focus(), 50);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') dismiss();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', onKey);
+      previous?.focus?.();
+    };
+  }, [show]);
 
   return (
     <AnimatePresence>
@@ -86,6 +103,7 @@ const ExitIntentPopup = ({ onStartQuiz }: Props) => {
               </div>
 
               <Button
+                ref={primaryRef}
                 onClick={() => { dismiss(); onStartQuiz(); }}
                 className="w-full h-13 rounded-2xl font-black text-base gap-2 premium-gradient text-primary-foreground hover:opacity-90 transition-opacity shadow-lg"
               >
@@ -93,7 +111,7 @@ const ExitIntentPopup = ({ onStartQuiz }: Props) => {
                 <ArrowRight className="w-4 h-4" />
               </Button>
 
-              <button onClick={dismiss} className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors">
+              <button type="button" onClick={dismiss} className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors">
                 No thanks, I'll figure it out myself
               </button>
             </div>

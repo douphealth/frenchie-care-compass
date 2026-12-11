@@ -79,7 +79,7 @@ const VaultPricing = ({ answers, programTitle, onDetails }: Props) => {
         </div>
 
         <div className="rounded-xl border-2 border-warning/70 bg-card p-4">
-          <p className="text-xs font-black uppercase tracking-wider text-warning flex items-center gap-1">
+          <p className="text-xs font-black uppercase tracking-wider text-warning-ink flex items-center gap-1">
             <Crown className="w-3.5 h-3.5" /> {VAULT_PRODUCT_NAME}
           </p>
           <p className="text-2xl font-black text-foreground mt-1">
@@ -108,7 +108,7 @@ const VaultPricing = ({ answers, programTitle, onDetails }: Props) => {
         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
         {loading ? 'Opening Stripe checkout…' : VAULT_CTA_LABEL}
       </Button>
-      {error && <p role="alert" className="text-center text-xs text-destructive mt-2">{error}</p>}
+      {error && <p role="alert" className="text-center text-xs text-destructive-ink mt-2">{error}</p>}
       <p className="text-center text-xs text-muted-foreground mt-2">
         Secure checkout on Stripe. One-time payment, no subscription. The Vault unlocks on this site after Stripe confirms the payment.
       </p>

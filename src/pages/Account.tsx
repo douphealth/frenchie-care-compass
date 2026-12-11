@@ -132,7 +132,7 @@ const Account = () => {
               <p className="text-xs text-muted-foreground">At least 10 characters. This is not your Stripe password.</p>
             )}
 
-            {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+            {error && <p className="text-sm text-destructive-ink" role="alert">{error}</p>}
             {message && <p className="text-sm text-foreground" role="status">{message}</p>}
 
             <Button type="submit" disabled={busy} className="w-full h-11 rounded-xl font-bold">

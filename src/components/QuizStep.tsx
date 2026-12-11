@@ -94,7 +94,7 @@ const QuizStep = ({
                 <div className="font-bold text-foreground text-sm md:text-base">{opt.label}</div>
                 <div className="text-xs text-muted-foreground mt-0.5">{opt.description}</div>
                 {opt.hint && (
-                  <div className="flex items-center gap-1 mt-1.5 text-[11px] text-secondary/80 font-semibold">
+                  <div className="flex items-center gap-1 mt-1.5 text-[11px] text-primary font-semibold">
                     <Info className="w-3 h-3 shrink-0" />
                     <span>{opt.hint}</span>
                   </div>
@@ -127,6 +127,7 @@ const QuizStep = ({
             step={1}
             value={[sliderValue]}
             onValueChange={([v]) => onSliderChange?.(v)}
+            thumbLabel={sliderLabel}
             className="py-2"
           />
           <div className="flex justify-between items-center text-xs text-muted-foreground">

@@ -12,9 +12,9 @@ const sounds: { value: BreathingSound; label: string }[] = [
 ];
 
 const levelStyles = {
-  low: 'bg-success/15 text-success border-success/30',
-  moderate: 'bg-warning/15 text-warning border-warning/40',
-  urgent: 'bg-destructive/15 text-destructive border-destructive/40',
+  low: 'bg-success/15 text-success-ink border-success/30',
+  moderate: 'bg-warning/15 text-warning-ink border-warning/40',
+  urgent: 'bg-destructive/15 text-destructive-ink border-destructive/40',
 };
 
 type Props = {
@@ -85,7 +85,7 @@ const BoasScorecard = ({ onLevelChange }: Props) => {
             <label className="text-xs font-bold text-foreground">Exercise tolerance</label>
             <span className="text-xs font-bold text-primary">{tolerance}/10</span>
           </div>
-          <Slider value={[tolerance]} onValueChange={(v) => setTolerance(v[0])} min={0} max={10} step={1} />
+          <Slider value={[tolerance]} onValueChange={(v) => setTolerance(v[0])} min={0} max={10} step={1} thumbLabel="Exercise tolerance, 0 to 10" />
           <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
             <span>Tires fast</span><span>Athletic</span>
           </div>

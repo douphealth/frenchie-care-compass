@@ -36,7 +36,7 @@ const QuizScreen = ({ step, answers, onAnswer, onSliderChange, onNext, onBack, c
           <span>Question {step + 1} of {quizSteps.length}</span>
           <span>{Math.round(progress)}%</span>
         </div>
-        <Progress value={progress} className="h-2.5 rounded-full" />
+        <Progress value={progress} aria-label={`Quiz progress: question ${step + 1} of ${quizSteps.length}`} className="h-2.5 rounded-full" />
       </motion.div>
 
       {/* Back */}

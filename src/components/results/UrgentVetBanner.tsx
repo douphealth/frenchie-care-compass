@@ -13,7 +13,7 @@ const UrgentVetBanner = ({ reason }: { reason: string }) => (
         <AlertTriangle className="w-5 h-5 text-destructive-foreground" />
       </div>
       <div className="flex-1">
-        <div className="text-[10px] font-black uppercase tracking-wider text-destructive mb-1">
+        <div className="text-[10px] font-black uppercase tracking-wider text-destructive-ink mb-1">
           Contact a veterinarian
         </div>
         <p className="text-sm font-bold text-foreground mb-1">{reason}</p>

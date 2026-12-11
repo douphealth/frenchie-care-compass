@@ -52,7 +52,7 @@ const AffiliateGrid = ({ answers }: { answers: QuizAnswers }) => {
               </div>
             </div>
             <div className={`mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-bold ${
-              p.warning ? 'border-destructive/20 text-destructive' : 'border-border/60 text-primary'
+              p.warning ? 'border-destructive/20 text-destructive-ink' : 'border-border/60 text-primary'
             }`}>
               <span>{p.warning ? 'Read AKC safety guide' : 'View on Amazon'}</span>
               <ExternalLink className="w-3.5 h-3.5 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
