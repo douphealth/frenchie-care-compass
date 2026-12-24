@@ -11,12 +11,13 @@ import { generatePlan, PlanSection } from '@/lib/planGenerator';
 import { retryPendingLead, trackRevenueEvent } from '@/lib/revenueBackend';
 import { loadProfile, saveProfile, clearProfile } from '@/lib/profileStore';
 import { parseQuizAnswers } from '@/lib/quizValidation';
+import { weightBucket } from '@/lib/dogDetails';
 import { toast } from '@/hooks/use-toast';
 
 type Screen = 'landing' | 'quiz' | 'loading' | 'results' | 'upsell';
 
 const defaultAnswers: QuizAnswers = {
-  lifeStage: '', weight: '', bodyCondition: 5, concern: '', activityLevel: '', environment: [],
+  lifeStage: '', weight: '', bodyCondition: 0, concern: '', activityLevel: '', environment: [],
 };
 
 const Index = () => {
@@ -25,11 +26,11 @@ const Index = () => {
   const [answers, setAnswers] = useState<QuizAnswers>(defaultAnswers);
   const [plan, setPlan] = useState<PlanSection[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [weightOk, setWeightOk] = useState(true);
 
   // Hydrate from localStorage once
   useEffect(() => {
     const stored = loadProfile();
-    if (stored.answers) setAnswers(stored.answers);
     // Rebuild the plan from the saved answers so returning visitors get current guidance,
     // not text cached by an older version of the app.
     const savedAnswers = parseQuizAnswers(stored.answers);
@@ -38,8 +39,14 @@ const Index = () => {
       stored.plan = fresh;
       setPlan(fresh);
       saveProfile({ plan: fresh });
-    } else if (stored.plan) {
-      setPlan(stored.plan);
+    } else {
+      // An unfinished quiz has no plan yet, even if an empty one was saved.
+      stored.plan = undefined;
+    }
+    if (savedAnswers && stored.plan) setAnswers(savedAnswers);
+    else if (stored.answers) {
+      // Older versions filled in body score 5 before the owner chose one, so an unfinished quiz asks again.
+      setAnswers({ ...defaultAnswers, ...stored.answers, bodyCondition: stored.answers.health ? stored.answers.bodyCondition : 0 });
     }
     const cancelled = new URLSearchParams(window.location.search).get('checkout') === 'cancelled';
     if (cancelled) window.history.replaceState(null, '', window.location.pathname);
@@ -61,7 +68,7 @@ const Index = () => {
 
   useEffect(() => {
     const titles: Record<Screen, string> = {
-      landing: 'Frenchie Care Plan in 60 Seconds | FrenchyFab Care Compass',
+      landing: 'Frenchie Care Plan in Under 2 Minutes | FrenchyFab Care Compass',
       quiz: 'Frenchie care quiz | FrenchyFab Care Compass',
       loading: 'Building your Frenchie care plan | FrenchyFab',
       results: 'Your Frenchie care plan | FrenchyFab',
@@ -79,13 +86,18 @@ const Index = () => {
   const currentStep = quizSteps[step];
 
   const canProceed = useCallback(() => {
+    if (currentStep.id === 'weight') {
+      return weightOk && Boolean(answers.weight || answers.lifeStage === 'puppy') && answers.bodyCondition >= 1 && Boolean(answers.health);
+    }
     const key = currentStep.id as keyof QuizAnswers;
     const val = answers[key];
     if (currentStep.type === 'multi') return Array.isArray(val) && val.length > 0;
     return !!val;
-  }, [answers, currentStep]);
+  }, [answers, currentStep, weightOk]);
 
   const handleNext = async () => {
+    // A puppy may skip the weight. The range only fills the field, no food number is based on it.
+    if (currentStep.id === 'weight' && !answers.weight) setAnswers(prev => ({ ...prev, weight: 'under20' }));
     if (step < quizSteps.length - 1) {
       setStep(s => s + 1);
     } else {
@@ -104,6 +116,21 @@ const Index = () => {
       setScreen('results');
       trackRevenueEvent('free_result_viewed');
     }
+  };
+
+  /** Details added on the results page: rebuild the plan so every number on screen and in the PDF agrees. */
+  const handleUpdate = (patch: Partial<QuizAnswers>) => {
+    const next = { ...answers, ...patch };
+    if (patch.weightKg !== undefined) next.weight = weightBucket(patch.weightKg);
+    setAnswers(next);
+    setPlan(generatePlan(next));
+  };
+
+  const handleAnswer = (key: string, value: string | string[]) => {
+    setAnswers(prev => key === 'lifeStage' && value !== prev.lifeStage
+      // Age and weight belong to the life stage that was chosen before.
+      ? { ...prev, lifeStage: value as string, weight: '', weightKg: undefined, weightUnit: undefined, ageWeeks: undefined }
+      : { ...prev, [key]: value });
   };
 
   const handleBack = () => {
@@ -139,8 +166,9 @@ const Index = () => {
             <QuizScreen
               step={step}
               answers={answers}
-              onAnswer={(key, value) => setAnswers(prev => ({ ...prev, [key]: value }))}
-              onSliderChange={(v) => setAnswers(prev => ({ ...prev, bodyCondition: v }))}
+              onAnswer={handleAnswer}
+              onPatch={(patch) => setAnswers(prev => ({ ...prev, ...patch }))}
+              onWeightValid={setWeightOk}
               onNext={handleNext}
               onBack={handleBack}
               canProceed={canProceed()}
@@ -153,6 +181,7 @@ const Index = () => {
             <ResultsScreen
               plan={plan}
               answers={answers}
+              onUpdate={handleUpdate}
               onStartOver={handleStartOver}
               onUpgrade={() => setScreen('upsell')}
             />

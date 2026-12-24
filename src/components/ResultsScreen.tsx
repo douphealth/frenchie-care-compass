@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { RefreshCcw, Share2, Download, Loader2, Shield, Award, Printer, CalendarPlus, ChevronRight } from 'lucide-react';
@@ -11,6 +11,9 @@ import CalorieCard from './results/CalorieCard';
 import BoasScorecard from './results/BoasScorecard';
 import HeatStressMeter from './results/HeatStressMeter';
 import UrgentVetBanner from './results/UrgentVetBanner';
+import EmergencyGuides from './results/EmergencyGuides';
+import { EMERGENCY_GUIDES_FREE } from '@/lib/offerConfig';
+import { boasScore } from '@/lib/clinical';
 import AffiliateGrid from './results/AffiliateGrid';
 import VaultPricing from './results/VaultPricing';
 import OptionalEmailSignup from './results/OptionalEmailSignup';
@@ -25,18 +28,18 @@ import { toast } from '@/hooks/use-toast';
 type Props = {
   plan: PlanSection[];
   answers: QuizAnswers;
+  onUpdate: (patch: Partial<QuizAnswers>) => void;
   onStartOver: () => void;
   onUpgrade: () => void;
 };
 
-const ResultsScreen = ({ plan, answers, onStartOver, onUpgrade }: Props) => {
-  const [boasLevel, setBoasLevel] = useState<'low' | 'moderate' | 'urgent'>('low');
-  const [heatZone, setHeatZone] = useState<'safe' | 'caution' | 'danger' | 'emergency'>('safe');
+const ResultsScreen = ({ plan, answers, onUpdate, onStartOver, onUpgrade }: Props) => {
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [vault, setVault] = useState<VaultPack | null>(null);
   const [vaultState, setVaultState] = useState<'idle' | 'loading' | 'error'>('idle');
 
+  const vaultAsked = useRef(false);
   const stored = useMemo(() => loadProfile(), []);
   const premium = canAccessPremium(entitlement);
   const [recheck, setRecheck] = useState<'idle' | 'checking' | 'failed'>(stored.entitlement ? 'checking' : 'idle');
@@ -69,14 +72,16 @@ const ResultsScreen = ({ plan, answers, onStartOver, onUpgrade }: Props) => {
   }, [stored.entitlement?.sessionId]);
 
   useEffect(() => {
-    if (!premium || !entitlement?.sessionId) {
+    const sessionId = entitlement?.sessionId;
+    if (!premium || !sessionId) {
       setVault(null);
       setVaultState('idle');
       return;
     }
     let cancelled = false;
     setVaultState('loading');
-    fetchVaultPack(entitlement.sessionId, answers)
+    // Wait for a pause, so quick taps in the breathing check do not send a request each.
+    const timer = window.setTimeout(() => fetchVaultPack(sessionId, answers)
       .then((pack) => {
         if (cancelled) return;
         setVault(pack);
@@ -84,13 +89,13 @@ const ResultsScreen = ({ plan, answers, onStartOver, onUpgrade }: Props) => {
       })
       .catch(() => {
         if (!cancelled) setVaultState('error');
-      });
-    return () => { cancelled = true; };
+      }), vaultAsked.current ? 700 : 0);
+    vaultAsked.current = true;
+    return () => { cancelled = true; window.clearTimeout(timer); };
   }, [premium, entitlement?.sessionId, answers]);
 
-  const urgentReason =
-    boasLevel === 'urgent' ? 'Your Frenchie\'s breathing scorecard is in the urgent range.'
-    : heatZone === 'emergency' ? 'Current temperature is in the emergency zone for flat-faced breeds.'
+  const urgentReason = boasScore(answers.breathing).level === 'urgent'
+    ? 'You told us your dog is struggling to breathe at rest. Go to an emergency vet now.'
     : null;
 
   const handleShare = async () => {
@@ -98,7 +103,7 @@ const ResultsScreen = ({ plan, answers, onStartOver, onUpgrade }: Props) => {
       if (typeof navigator.share === 'function') {
         await navigator.share({
           title: 'My Frenchie Care Plan',
-          text: 'Check out my personalized French Bulldog care plan!',
+          text: 'French Bulldog care plan from FrenchyFab',
           url: window.location.href,
         });
         return;
@@ -202,9 +207,10 @@ const ResultsScreen = ({ plan, answers, onStartOver, onUpgrade }: Props) => {
 
         {/* Clinical engine modules */}
         <div className="space-y-4 mt-5">
-          <CalorieCard answers={answers} />
-          <BoasScorecard onLevelChange={setBoasLevel} />
-          <HeatStressMeter onZoneChange={setHeatZone} />
+          <CalorieCard answers={answers} onUpdate={onUpdate} />
+          <BoasScorecard value={answers.breathing} onChange={(breathing) => onUpdate({ breathing })} />
+          <HeatStressMeter answers={answers} />
+          {EMERGENCY_GUIDES_FREE && <EmergencyGuides answers={answers} />}
         </div>
 
         {/* Plan sections divider */}

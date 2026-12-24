@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { QuizAnswers } from '@/lib/quizData';
-import { Dog, Target, Activity, MapPin } from 'lucide-react';
+import { formatWeight } from '@/lib/dogDetails';
+import { Dog, Target, Activity, MapPin, Scale, Ruler } from 'lucide-react';
 
 type Props = {
   answers: QuizAnswers;
@@ -17,11 +18,15 @@ const envMap: Record<string, string> = {
 };
 
 const ProfileCard = ({ answers }: Props) => {
+  const puppy = answers.lifeStage === 'puppy';
+  const range = { under20: 'Under 20 lb', '20-28': '20 to 28 lb', over28: 'Over 28 lb' }[answers.weight];
   const items = [
-    { icon: Dog, label: 'Life Stage', value: stageMap[answers.lifeStage] || '—' },
-    { icon: Target, label: 'Primary Focus', value: concernMap[answers.concern] || '—' },
-    { icon: Activity, label: 'Activity Level', value: activityMap[answers.activityLevel] || '—' },
-    { icon: MapPin, label: 'Environment', value: answers.environment.map(e => envMap[e]).filter(Boolean).join(', ') || '—' },
+    { icon: Dog, label: 'Life Stage', value: `${stageMap[answers.lifeStage] || 'Not given'}${puppy && answers.ageWeeks !== undefined ? `, ${answers.ageWeeks} weeks` : ''}` },
+    { icon: Target, label: 'Primary Focus', value: concernMap[answers.concern] || 'Not given' },
+    { icon: Activity, label: 'Activity Level', value: activityMap[answers.activityLevel] || 'Not given' },
+    { icon: MapPin, label: 'Environment', value: answers.environment.map(e => envMap[e]).filter(Boolean).join(', ') || 'Not given' },
+    { icon: Scale, label: 'Weight', value: answers.weightKg !== undefined ? formatWeight(answers.weightKg, answers.weightUnit) : puppy ? 'Not given' : range || 'Not given' },
+    { icon: Ruler, label: 'Body score', value: `${answers.bodyCondition}/9` },
   ];
 
   return (
@@ -46,12 +51,6 @@ const ProfileCard = ({ answers }: Props) => {
           </div>
         ))}
       </div>
-      {answers.bodyCondition !== 5 && (
-        <div className="mt-2 bg-muted/40 rounded-xl px-3 py-2">
-          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Body Condition Score</span>
-          <span className="block text-sm font-bold text-foreground">{answers.bodyCondition}/9</span>
-        </div>
-      )}
     </motion.div>
   );
 };

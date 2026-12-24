@@ -48,7 +48,7 @@ describe('Care Vault offer', () => {
 
   it('shows the free result, the $7.99 CTA and pricing with no email on file', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
-    render(<ResultsScreen plan={plan} answers={answers} onStartOver={() => {}} onUpgrade={() => {}} />);
+    render(<ResultsScreen plan={plan} answers={answers} onUpdate={() => {}} onStartOver={() => {}} onUpgrade={() => {}} />);
 
     expect(screen.getByText('Fresh water')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `Get the full Care Vault — $${VAULT_PRICE_USD}` })).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('Care Vault offer', () => {
   it('does not send the optional email without explicit consent', () => {
     const fetchMock = vi.fn(() => Promise.reject(new Error('offline')));
     vi.stubGlobal('fetch', fetchMock);
-    render(<ResultsScreen plan={plan} answers={answers} onStartOver={() => {}} onUpgrade={() => {}} />);
+    render(<ResultsScreen plan={plan} answers={answers} onUpdate={() => {}} onStartOver={() => {}} onUpgrade={() => {}} />);
 
     fireEvent.change(screen.getByLabelText('Email address (optional)'), { target: { value: 'owner@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign me up' }));

@@ -3,19 +3,21 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import QuizStep from './QuizStep';
+import WeightStep from './WeightStep';
 import { quizSteps, QuizAnswers } from '@/lib/quizData';
 
 type Props = {
   step: number;
   answers: QuizAnswers;
   onAnswer: (key: string, value: string | string[]) => void;
-  onSliderChange: (v: number) => void;
+  onPatch: (patch: Partial<QuizAnswers>) => void;
+  onWeightValid: (ok: boolean) => void;
   onNext: () => void;
   onBack: () => void;
   canProceed: boolean;
 };
 
-const QuizScreen = ({ step, answers, onAnswer, onSliderChange, onNext, onBack, canProceed }: Props) => {
+const QuizScreen = ({ step, answers, onAnswer, onPatch, onWeightValid, onNext, onBack, canProceed }: Props) => {
   const currentStep = quizSteps[step];
   const progress = ((step + 1) / quizSteps.length) * 100;
 
@@ -60,6 +62,9 @@ const QuizScreen = ({ step, answers, onAnswer, onSliderChange, onNext, onBack, c
             exit={{ opacity: 0, x: -40 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           >
+            {currentStep.id === 'weight' ? (
+            <WeightStep answers={answers} onPatch={onPatch} onValid={onWeightValid} />
+            ) : (
             <QuizStep
               question={currentStep.question}
               subtitle={currentStep.subtitle}
@@ -67,13 +72,8 @@ const QuizScreen = ({ step, answers, onAnswer, onSliderChange, onNext, onBack, c
               type={currentStep.type}
               selected={getStepValue()}
               onSelect={(v) => onAnswer(currentStep.id, v)}
-              hasSlider={currentStep.hasSlider}
-              sliderLabel={currentStep.sliderLabel}
-              sliderMin={currentStep.sliderMin}
-              sliderMax={currentStep.sliderMax}
-              sliderValue={answers.bodyCondition}
-              onSliderChange={onSliderChange}
             />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -85,6 +85,11 @@ const QuizScreen = ({ step, answers, onAnswer, onSliderChange, onNext, onBack, c
         transition={{ delay: 0.2 }}
         className="sticky bottom-0 pt-4 pb-2 bg-gradient-to-t from-background via-background to-transparent -mx-5 px-5"
       >
+        {currentStep.id === 'weight' && !canProceed && (
+          <p className="text-xs text-muted-foreground text-center mb-2">
+            {answers.lifeStage === 'puppy' ? 'To go on: choose a body score and answer the last question.' : 'To go on: give a weight, choose a body score and answer the last question.'}
+          </p>
+        )}
         <Button
           onClick={onNext}
           disabled={!canProceed}

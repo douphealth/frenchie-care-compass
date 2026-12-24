@@ -7,7 +7,7 @@ import { fetchVaultPack, openBillingPortal, requestPurchaseRecovery, verifyCheck
 import { saveProfile, loadProfile } from '@/lib/profileStore';
 import { canAccessPremium } from '@/lib/entitlement';
 import { generatePDF } from '@/lib/pdfGenerator';
-import { isValidEmail, normalizeEmail } from '@/lib/quizValidation';
+import { isValidEmail, normalizeEmail, parseQuizAnswers } from '@/lib/quizValidation';
 import { generatePlan } from '@/lib/planGenerator';
 import { toast } from '@/hooks/use-toast';
 
@@ -39,8 +39,9 @@ const PaymentSuccess = () => {
           const { entitlement, answers } = verified;
           const stored = loadProfile();
           // Opened on another device (or storage was cleared): rebuild the plan from the answers on the Stripe session.
-          const useAnswers = stored.answers && stored.plan ? stored.answers : answers;
-          const resolvedPlan = useAnswers ? (stored.plan && stored.answers ? stored.plan : generatePlan(useAnswers)) : undefined;
+          const useAnswers = (stored.plan?.length && parseQuizAnswers(stored.answers)) || answers;
+          // Always rebuild: saved text may come from an older version of the app with other numbers.
+          const resolvedPlan = useAnswers ? generatePlan(useAnswers) : undefined;
           saveProfile({
             entitlement,
             email: entitlement.email || stored.email,
@@ -77,8 +78,8 @@ const PaymentSuccess = () => {
       setStatus('unconfirmed');
       return;
     }
-    if (!stored.plan || !stored.answers) {
-      setRecoveryMessage('Payment confirmed, but this browser has no Frenchie profile yet. Take the 5-question quiz once and your unlocked vault opens immediately.');
+    if (!stored.plan?.length || !stored.answers) {
+      setRecoveryMessage('Payment confirmed, but this browser has no Frenchie profile yet. Take the short quiz once and your unlocked vault opens immediately.');
       return;
     }
     setDownloading(true);
@@ -153,7 +154,7 @@ const PaymentSuccess = () => {
         <p className="text-muted-foreground text-sm max-w-sm mx-auto">
           {status === 'unlocked' && (hasProfile
             ? 'Stripe confirmed this purchase. Download the vault PDF, or open your plan to see the premium modules.'
-            : 'Stripe confirmed this purchase and saved your access on this browser. Take the 5-question quiz once to personalize your Vault PDF.')}
+            : 'Stripe confirmed this purchase and saved your access on this browser. Take the short quiz once to personalize your Vault PDF.')}
           {status === 'checking' && 'We are asking Stripe whether this checkout was paid. The vault stays locked until that check succeeds.'}
           {status === 'missing' && 'This page does not unlock anything by itself. Finish checkout, or restore a purchase with the email on your Stripe receipt.'}
           {status === 'restore' && 'Bought the Care Vault before, or on another device? Enter the email you used at Stripe checkout. If it has a paid Care Vault purchase, we email you a link that reopens your Vault here.'}
@@ -171,7 +172,7 @@ const PaymentSuccess = () => {
         )}
         <Button onClick={() => navigate('/')} variant={status === 'unlocked' && hasProfile ? 'outline' : 'default'} size="lg" className="w-full h-12 rounded-xl font-bold">
           {status === 'unlocked'
-            ? (hasProfile ? 'Open my vault on screen' : 'Take 60-second quiz to personalize vault')
+            ? (hasProfile ? 'Open my vault on screen' : 'Take the short quiz to personalize vault')
             : 'Back to care plan'}
         </Button>
         {status === 'unlocked' && recoveryMessage && <p className="text-xs text-muted-foreground">{recoveryMessage}</p>}

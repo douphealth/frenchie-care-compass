@@ -1,3 +1,5 @@
+import { EMERGENCY_GUIDES_FREE } from './offerConfig';
+
 export type PdfTier = 'free' | 'premium';
 
 const VAULT_PAGES = [
@@ -8,11 +10,17 @@ const VAULT_PAGES = [
   'vet-prep',
   'weekly-checklist',
   'emergency-reference',
+  'vet-guide',
 ] as const;
 
-/** Pages that are not part of the free download. */
-export function includedPremiumPages(tier: PdfTier = 'free', includeEmergencyCard = false): string[] {
-  if (tier !== 'premium') return [];
+/** Emergency pages in the free download. Empty when the owner keeps them paid. */
+export function includedFreePages(guidesFree: boolean = EMERGENCY_GUIDES_FREE): string[] {
+  return guidesFree ? ['emergency-reference', 'vet-guide'] : [];
+}
+
+/** Extra pages on top of the plan, for the paid and the free PDF. */
+export function includedPremiumPages(tier: PdfTier = 'free', includeEmergencyCard = false, guidesFree: boolean = EMERGENCY_GUIDES_FREE): string[] {
+  if (tier !== 'premium') return includedFreePages(guidesFree);
   const pages: string[] = [...VAULT_PAGES];
   if (includeEmergencyCard) pages.push('emergency-fridge-card');
   return pages;

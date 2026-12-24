@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Wind, BookOpen } from 'lucide-react';
-import { Slider } from '@/components/ui/slider';
-import { boasScore, BreathingSound } from '@/lib/clinical';
+import { Wind } from 'lucide-react';
+import { BoasLevel, boasScore } from '@/lib/clinical';
+import type { BreathingNotes, BreathingSound, ExerciseNote } from '@/lib/dogDetails';
 
 const sounds: { value: BreathingSound; label: string }[] = [
   { value: 'quiet', label: 'Quiet' },
@@ -11,33 +10,38 @@ const sounds: { value: BreathingSound; label: string }[] = [
   { value: 'struggling', label: 'Struggling' },
 ];
 
-const levelStyles = {
-  low: 'bg-success/15 text-success-ink border-success/30',
+const exercise: { value: ExerciseNote; label: string }[] = [
+  { value: 'normal', label: 'Keeps up on walks' },
+  { value: 'tires', label: 'Tires or stops early' },
+];
+
+const levelStyles: Record<BoasLevel, string> = {
+  none: 'bg-muted/40 text-foreground border-border',
+  low: 'bg-muted/40 text-foreground border-border',
   moderate: 'bg-warning/15 text-warning-ink border-warning/40',
   urgent: 'bg-destructive/15 text-destructive-ink border-destructive/40',
 };
 
-type Props = {
-  onLevelChange?: (level: 'low' | 'moderate' | 'urgent') => void;
+const levelLabel: Record<BoasLevel, string> = {
+  none: 'Nothing chosen yet',
+  low: 'No breathing signs chosen',
+  moderate: 'Tell your vet about this',
+  urgent: 'Go to an emergency vet now',
 };
 
-const BoasScorecard = ({ onLevelChange }: Props) => {
-  const [sound, setSound] = useState<BreathingSound>('snoring');
-  const [tolerance, setTolerance] = useState(6);
-  const [heatIntolerance, setHeatIntolerance] = useState(false);
+type Props = {
+  value?: BreathingNotes;
+  onChange: (notes: BreathingNotes) => void;
+};
 
-  const result = useMemo(
-    () => boasScore({ sound, exerciseTolerance: tolerance, heatIntolerance }),
-    [sound, tolerance, heatIntolerance]
-  );
+const choice = (active: boolean) =>
+  `min-h-[44px] px-2 py-2 rounded-lg text-xs font-bold border-2 transition-all ${
+    active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground border-border hover:border-primary/40'
+  }`;
 
-  // bubble level up
-  useEffect(() => { onLevelChange?.(result.level); }, [result.level, onLevelChange]);
-
-  const levelLabel =
-    result.level === 'urgent' ? 'Get emergency care'
-    : result.level === 'moderate' ? 'Mention this to your vet'
-    : 'No extra signs selected';
+/** Starts empty. The notes list only what the owner tapped. Tapping again clears an answer. */
+const BoasScorecard = ({ value = {}, onChange }: Props) => {
+  const result = boasScore(value);
 
   return (
     <motion.div
@@ -47,74 +51,62 @@ const BoasScorecard = ({ onLevelChange }: Props) => {
       className="rounded-2xl border-2 border-primary/20 bg-card p-5 shadow-sm print-page"
     >
       <div className="flex items-center gap-2 mb-4">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
           <Wind className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h3 className="font-black text-foreground font-display text-lg leading-tight">
-            Breathing check
-          </h3>
-          <p className="text-xs text-muted-foreground">Notes from home. Not a BOAS grade or a diagnosis.</p>
+          <h3 className="font-black text-foreground font-display text-lg leading-tight">Breathing check</h3>
+          <p className="text-xs text-muted-foreground">Optional notes for your vet. Not a grade or a diagnosis.</p>
         </div>
       </div>
 
       <div className="space-y-4">
-        <div>
-          <label className="text-xs font-bold text-foreground mb-2 block">Breathing sound at rest</label>
-          <div className="grid grid-cols-4 gap-1.5">
+        <fieldset>
+          <legend className="text-xs font-bold text-foreground mb-2">Breathing sound when awake and resting</legend>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             {sounds.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                onClick={() => setSound(s.value)}
-                aria-pressed={sound === s.value}
-                className={`px-2 py-2 rounded-lg text-xs font-bold border-2 transition-all ${
-                  sound === s.value
-                    ? 'bg-primary text-primary-foreground border-primary'
-                    : 'bg-card text-foreground border-border hover:border-primary/40'
-                }`}
-              >
+              <button key={s.value} type="button" aria-pressed={value.sound === s.value} className={choice(value.sound === s.value)}
+                onClick={() => onChange({ ...value, sound: value.sound === s.value ? undefined : s.value })}>
                 {s.label}
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
 
-        <div>
-          <div className="flex justify-between mb-2">
-            <label className="text-xs font-bold text-foreground">Exercise tolerance</label>
-            <span className="text-xs font-bold text-primary">{tolerance}/10</span>
+        <fieldset>
+          <legend className="text-xs font-bold text-foreground mb-2">On a normal, cool walk</legend>
+          <div className="grid grid-cols-2 gap-1.5">
+            {exercise.map((s) => (
+              <button key={s.value} type="button" aria-pressed={value.exercise === s.value} className={choice(value.exercise === s.value)}
+                onClick={() => onChange({ ...value, exercise: value.exercise === s.value ? undefined : s.value })}>
+                {s.label}
+              </button>
+            ))}
           </div>
-          <Slider value={[tolerance]} onValueChange={(v) => setTolerance(v[0])} min={0} max={10} step={1} thumbLabel="Exercise tolerance, 0 to 10" />
-          <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
-            <span>Tires fast</span><span>Athletic</span>
-          </div>
-        </div>
+        </fieldset>
 
-        <label className="flex items-center gap-2 cursor-pointer">
+        <label className="flex items-center gap-2 cursor-pointer min-h-[44px]">
           <input
             type="checkbox"
-            checked={heatIntolerance}
-            onChange={(e) => setHeatIntolerance(e.target.checked)}
-            className="w-4 h-4 accent-primary"
+            checked={value.heat === true}
+            onChange={(e) => onChange({ ...value, heat: e.target.checked || undefined })}
+            className="w-5 h-5 accent-primary"
           />
-          <span className="text-xs font-semibold text-foreground">Struggles in warm weather</span>
+          <span className="text-sm font-semibold text-foreground">Struggles in warm weather</span>
         </label>
 
-        <div className={`rounded-xl border-2 p-3 ${levelStyles[result.level]}`}>
-          <div className="flex items-center justify-between mb-1">
-            <span className="font-black text-sm uppercase tracking-wide">{levelLabel}</span>
-          </div>
+        <div role="status" className={`rounded-xl border-2 p-3 ${levelStyles[result.level]}`}>
+          <p className="font-black text-sm">{levelLabel[result.level]}</p>
           {result.reasons.length > 0 && (
-            <ul className="text-xs space-y-0.5 opacity-90">
-              {result.reasons.map((r) => <li key={r}>• {r}</li>)}
-            </ul>
+            <>
+              <p className="text-xs mt-1">You told us:</p>
+              <ul data-testid="vet-notes" className="text-xs space-y-0.5 list-disc pl-4">
+                {result.reasons.map((r) => <li key={r}>{r}</li>)}
+              </ul>
+            </>
           )}
-        </div>
-
-        <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2 py-1 rounded-full">
-          <BookOpen className="w-3 h-3" />
-          {result.citation}
+          {result.level === 'none' && <p className="text-xs mt-1">Tap what you see at home.</p>}
+          {result.level === 'low' && <p className="text-xs mt-1">This does not rule out a breathing problem. Mention any change to your vet.</p>}
         </div>
       </div>
     </motion.div>

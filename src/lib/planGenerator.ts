@@ -1,5 +1,6 @@
 import { QuizAnswers } from './quizData';
-import { buildMER, formatCups } from './clinical';
+import { dailyFood, foodSentences } from './feeding';
+import { heatRule, heatRuleText, OVERHEATING_FIRST_AID } from './heat';
 
 export type PlanSection = {
   icon: string;
@@ -11,13 +12,9 @@ export type PlanSection = {
 /* ─── helpers ──────────────────────────────────────── */
 
 function weightLbs(w: string): { min: number; max: number; label: string } {
-  if (w === 'under20') return { min: 10, max: 19, label: 'under 20 lbs' };
-  if (w === '20-28') return { min: 20, max: 28, label: '20–28 lbs' };
-  return { min: 29, max: 38, label: 'over 28 lbs' };
-}
-
-function mealsPerDay(stage: string): number {
-  return stage === 'puppy' ? 3 : 2;
+  if (w === 'under20') return { min: 10, max: 19, label: 'under 20 lb' };
+  if (w === '20-28') return { min: 20, max: 28, label: '20 to 28 lb' };
+  return { min: 29, max: 38, label: 'over 28 lb' };
 }
 
 function walkMinutes(stage: string, activity: string): { min: number; max: number } {
@@ -36,10 +33,8 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   const { lifeStage, weight, bodyCondition, concern, activityLevel, environment } = answers;
   const sections: PlanSection[] = [];
   const wt = weightLbs(weight);
-  const mer = buildMER(answers);
-  const meals = mealsPerDay(lifeStage);
-  const cupsPerDay = mer.kcalPerDay / 350;
-  const cupsPerMeal = formatCups(cupsPerDay / meals);
+  const food = dailyFood(answers);
+  const rule = heatRule(answers);
   const walk = walkMinutes(lifeStage, activityLevel);
 
   /* ── 1. FEEDING ── */
@@ -50,41 +45,43 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
     articleLink: { label: 'Healthy Treats Guide', url: 'https://frenchyfab.com/french-bulldog-healthy-treats-guide/' },
   };
 
-  feeding.items.push(`Estimated energy need: about ${mer.kcalPerDay} kcal/day for a typical ${wt.label} Frenchie at body score ${bodyCondition}/9 (${mer.kLabel}). Confirm against your food label and your veterinarian.`);
-  feeding.items.push(`Split into ${meals} meals — about ${formatCups(cupsPerDay)} cups a day if the food has 350 kcal per cup, so about ${cupsPerMeal} cup per meal. Use the kcal/cup on your own bag to adjust.`);
+  // Numbers and wording come from feeding.ts, the same as the card, the PDF and the paid modules.
+  feeding.items.push(...foodSentences(food));
+  if (food.status === 'ok') {
+    feeding.items.push(`Measure the day's food once and split it into ${food.meals} equal meals, about ${food.kcalPerMeal} kcal each. ${food.reason}`);
+  }
   feeding.items.push(`Look for food with ${proteinPct(lifeStage)} protein, named meat as the first ingredient.`);
 
   if (lifeStage === 'puppy') {
-    feeding.items.push('Use a puppy-specific formula with DHA for brain development.');
+    feeding.items.push('Use a complete food labelled for growth, and compare any number here with the feeding table on the bag for the age and weight your puppy is now.');
     feeding.items.push('Transition to adult food gradually at 10–12 months.');
-    feeding.items.push('Avoid free-feeding — measured portions prevent rapid growth issues.');
+    feeding.items.push('Measure every meal instead of leaving food out all day.');
   } else if (lifeStage === 'senior') {
-    feeding.items.push('Choose a senior formula with glucosamine and chondroitin for joints.');
-    feeding.items.push('Add a probiotic topper to support aging digestion.');
-    feeding.items.push('Warm food slightly to improve palatability if appetite has decreased.');
+    feeding.items.push('Ask your vet whether a senior or joint-support food suits your dog.');
+    feeding.items.push('Change foods slowly, over about a week, to avoid stomach upset.');
+    feeding.items.push('Warming food slightly can help a fussy eater. If appetite has been down for more than a day, call your vet.');
   } else {
-    feeding.items.push('Stick to a consistent feeding schedule — same times daily.');
+    feeding.items.push('Feed at the same times every day.');
     feeding.items.push('Avoid grain-free diets unless specifically recommended by your vet (linked to DCM).');
   }
 
-  if (bodyCondition >= 7) {
-    feeding.items.push(`⚠️ Body score ${bodyCondition}/9 suggests overweight. Reduce portion by 10–15% and eliminate high-calorie treats.`);
+  if (bodyCondition >= 7 && lifeStage !== 'puppy') {
+    feeding.items.push(`Body score ${bodyCondition}/9 suggests overweight. Drop high-calorie treats and ask your vet for a target weight.`);
     feeding.items.push('Swap treats with frozen green beans or blueberries for low-cal rewards.');
   } else if (bodyCondition <= 3) {
-    feeding.items.push(`Body score ${bodyCondition}/9 suggests underweight. Increase portions by 10% and add a calorie-dense topper.`);
-    feeding.items.push('Schedule a vet visit to rule out parasites or malabsorption.');
+    feeding.items.push('Ask about parasites, gut problems and a target weight, and weigh weekly until then.');
   }
 
   if (concern === 'diet') {
-    feeding.items.push('Consider a limited-ingredient diet (LID) — single protein, single carb source.');
+    feeding.items.push('If you suspect a food allergy, ask your vet about a supervised elimination diet before switching foods.');
     feeding.items.push('Keep a food diary for 2 weeks noting stool quality, energy, and skin changes.');
-    feeding.items.push('Common allergens for Frenchies: chicken, beef, wheat, soy, dairy.');
+    feeding.items.push('Food allergies in dogs are most often to a protein, such as beef, dairy or chicken.');
   }
 
-  if (activityLevel === 'active') {
-    feeding.items.push('Active Frenchies may need 10–15% more calories — adjust if ribs become visible.');
-  } else if (activityLevel === 'low') {
-    feeding.items.push('Couch-potato Frenchies gain weight easily — stick strictly to measured portions.');
+  if (activityLevel === 'active' && lifeStage !== 'puppy' && food.status === 'ok') {
+    feeding.items.push('If an active Frenchie at an ideal body score starts losing weight, add about 10% and weigh again in a week.');
+  } else if (activityLevel === 'low' && bodyCondition > 3) {
+    feeding.items.push('Less active Frenchies gain weight easily, so keep portions measured.');
   }
 
   sections.push(feeding);
@@ -97,29 +94,29 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
     articleLink: { label: 'Complete Grooming Blueprint', url: 'https://frenchyfab.com/grooming-your-french-bulldog-complete-guide/' },
   };
 
-  grooming.items.push('Clean facial wrinkles DAILY with a damp cloth — dry thoroughly to prevent yeast.');
-  grooming.items.push('Brush coat 2–3 times per week with a rubber curry brush to reduce shedding.');
+  grooming.items.push('Clean facial wrinkles every day with a damp cloth, then dry them well to prevent yeast.');
+  grooming.items.push('Brush the coat 2 to 3 times per week with a rubber curry brush to reduce shedding.');
 
   if (concern === 'skin') {
-    grooming.items.push('Use a hypoallergenic, oatmeal-based shampoo ONLY.');
-    grooming.items.push('Bathe every 2–3 weeks max — over-bathing strips natural oils.');
+    grooming.items.push('Use a gentle dog shampoo without perfume, or the one your vet prescribed.');
+    grooming.items.push('Bathe no more than every 2 to 3 weeks unless your vet says otherwise. Too many baths dry the skin.');
     grooming.items.push('After baths, apply a vet-approved leave-in conditioner for dry skin.');
     grooming.items.push('Check between toes and inside ears weekly for redness or yeast smell.');
     grooming.items.push('Use unscented, alcohol-free wipes for wrinkle cleaning.');
   } else {
-    grooming.items.push('Bathe every 4–6 weeks with a gentle, pH-balanced dog shampoo.');
-    grooming.items.push('Use an ear cleaner weekly — Frenchies are prone to ear infections.');
+    grooming.items.push('Bathe every 4 to 6 weeks with a gentle, pH-balanced dog shampoo.');
+    grooming.items.push('Check the ears weekly and use a dog ear cleaner when they look dirty. Redness or smell needs a vet.');
   }
 
-  grooming.items.push('Trim nails every 2–3 weeks (if you hear clicking on floors, they\'re too long).');
-  grooming.items.push('Brush teeth 3–4 times per week with enzymatic dog toothpaste.');
+  grooming.items.push('Trim nails every 2 to 3 weeks. If you hear them click on the floor, they are too long.');
+  grooming.items.push('Brush teeth 3 to 4 times per week with enzymatic dog toothpaste.');
 
   if (environment.includes('hot')) {
     grooming.items.push('Rinse paws after outdoor time to remove allergens and hot pavement residue.');
   }
 
   if (lifeStage === 'puppy') {
-    grooming.items.push('Start handling paws, ears, and mouth now — early desensitization makes grooming easier forever.');
+    grooming.items.push('Handle paws, ears and mouth gently every day now. It makes grooming easier later.');
   }
 
   sections.push(grooming);
@@ -134,45 +131,46 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   if (lifeStage === 'puppy') {
     exercise.items.push(`Rule of thumb: 5 minutes of exercise per month of age, twice daily.`);
     exercise.items.push('Focus on play sessions and socialization over structured walks.');
-    exercise.items.push('Avoid repetitive jumping until growth plates close (around 12–14 months).');
+    exercise.items.push('Avoid repetitive jumping until growth plates close (around 12 to 14 months).');
   } else if (lifeStage === 'senior') {
-    exercise.items.push(`Two gentle ${walk.min}–${walk.max} minute walks per day at your Frenchie's pace.`);
+    exercise.items.push(`Two gentle ${walk.min} to ${walk.max} minute walks per day at your Frenchie's pace.`);
     exercise.items.push('Substitute one walk with mental enrichment (puzzle toys, snuffle mats).');
-    exercise.items.push('Watch for lagging behind, limping, or reluctance — signs of joint pain.');
+    exercise.items.push('Watch for lagging behind, limping or not wanting to walk. These can be signs of joint pain.');
   } else {
-    exercise.items.push(`Two ${walk.min}–${walk.max} minute walks per day, plus one interactive play session.`);
+    exercise.items.push(`Two ${walk.min} to ${walk.max} minute walks per day, plus one interactive play session.`);
     if (activityLevel === 'active') {
       exercise.items.push('Add fetch, tug-of-war, or flirt pole sessions (keep bursts under 5 minutes).');
-      exercise.items.push('Consider canine sports like nosework — great mental + physical combo.');
+      exercise.items.push('Try scent games. They tire the mind without hard running.');
     } else if (activityLevel === 'low') {
-      exercise.items.push('Even low-energy Frenchies need daily walks — aim for at least two 15-minute outings.');
+      exercise.items.push('Even low-energy Frenchies need daily walks when the weather is cool enough.');
       exercise.items.push('Use food puzzles to provide mental stimulation at home.');
     } else {
       exercise.items.push('Mix walk routes weekly to provide new smells and mental stimulation.');
     }
   }
 
-  if (concern === 'breathing') {
-    exercise.items.push('⚠️ BOAS WARNING: Avoid exercise in humidity > 60% or temps > 75°F.');
-    exercise.items.push('Watch for heavy panting, blue/purple gums, or collapsing — stop immediately.');
-    exercise.items.push('Walk during cooler parts of the day only (before 8am, after 6pm in summer).');
-    exercise.items.push('Use a harness (never collar) to avoid airway compression.');
+  // One heat rule for every dog, stricter with breathing trouble. See heat.ts.
+  exercise.items.push(heatRuleText(rule));
+
+  if (rule.strict) {
+    exercise.items.push('Stop at once for heavy panting. For blue, grey or purple gums, or collapse, go to an emergency vet now.');
+    exercise.items.push('Walk in the coolest part of the day, and check the temperature first.');
   }
 
   if (environment.includes('hot')) {
     exercise.items.push('Carry fresh water on every walk. Offer every 10 minutes.');
-    exercise.items.push('Test pavement with your hand — if too hot for 5 seconds, it\'s too hot for paws.');
-    exercise.items.push('Consider a cooling vest for walks above 70°F.');
+    exercise.items.push('Test the pavement with your hand. If you cannot keep it there for 5 seconds, it is too hot for paws.');
+    exercise.items.push('A cooling vest can help on a short outing. It does not change the heat rule above.');
   }
 
   if (environment.includes('cold')) {
     exercise.items.push('Use a warm coat or insulated sweater for walks below 45°F.');
     exercise.items.push('Wipe paws after walks to remove ice-melt chemicals.');
-    exercise.items.push('Keep walks shorter in extreme cold — Frenchies lose body heat quickly.');
+    exercise.items.push('Keep walks shorter in extreme cold. Frenchies have a thin coat.');
   }
 
   if (bodyCondition >= 7) {
-    exercise.items.push(`At body score ${bodyCondition}/9, gradual exercise increase helps — add 5 minutes per walk each week.`);
+    exercise.items.push(`At body score ${bodyCondition}/9, build exercise up slowly: add a few minutes a week, only while breathing stays easy and never in the heat.`);
   }
 
   sections.push(exercise);
@@ -184,45 +182,45 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
     items: [],
   };
 
-  health.items.push('Schedule vet checkups every 6 months — Frenchies are prone to breed-specific issues.');
+  health.items.push('Ask your vet how often to book checkups. Every 6 months is common for this breed.');
 
   if (lifeStage === 'puppy') {
     health.items.push('Complete full vaccination series (DHPP, rabies, bordetella).');
-    health.items.push('Discuss spay/neuter timing with your vet (usually 6–9 months for Frenchies).');
-    health.items.push('Watch for cherry eye (red bulge in corner of eye) — common in Frenchie pups.');
-    health.items.push('Get a baseline BOAS assessment before your puppy turns 1.');
+    health.items.push('Ask your vet when to spay or neuter. The right age depends on the dog.');
+    health.items.push('Watch for cherry eye (a red bulge in the corner of the eye), which is common in Frenchie pups.');
+    health.items.push('Ask your vet to check breathing at each puppy visit. Formal BOAS grading starts at 12 months.');
   } else if (lifeStage === 'senior') {
     health.items.push('Annual bloodwork + urine panel to catch kidney/liver issues early.');
-    health.items.push('Bi-annual dental cleanings under anesthesia (discuss anesthesia protocol for brachs).');
+    health.items.push('Have teeth checked at every visit. If a cleaning under anesthesia is needed, ask how the clinic manages flat-faced dogs.');
     health.items.push('Monitor for cognitive dysfunction: disorientation, night waking, potty regression.');
-    health.items.push('Watch for lumps/bumps — report any new growths to your vet immediately.');
+    health.items.push('Check for new lumps and show any to your vet.');
   } else {
     health.items.push('Keep vaccinations current. Rabies boosters are required by law; ask your vet whether titer tests make sense for the others.');
-    health.items.push('Annual dental exam minimum — most Frenchies need professional cleanings.');
+    health.items.push('Have a dental exam at least once a year, and ask whether a professional cleaning is needed.');
   }
 
   if (concern === 'breathing') {
-    health.items.push('Request a BOAS grading from a specialist — surgery can dramatically improve quality of life.');
-    health.items.push('Always use a harness instead of collar to reduce tracheal pressure.');
-    health.items.push('Keep your Frenchie at a lean body weight — every extra pound worsens breathing.');
-    health.items.push('Discuss stenotic nares surgery if nostrils appear pinched.');
+    health.items.push('Ask your vet about a BOAS breathing assessment, and whether surgery would help.');
+    health.items.push('Walk on a harness, not a collar, so nothing presses on the throat.');
+    health.items.push('Keep your Frenchie lean. Extra weight makes breathing harder.');
+    health.items.push('Show your vet if the nostrils look narrow or pinched.');
   }
 
   if (concern === 'skin') {
     health.items.push('Ask your vet about intradermal allergy testing or serum allergy panels.');
     health.items.push('Ask your veterinarian about omega-3s for skin support. This guide does not set a milligram dose.');
-    health.items.push('Cytopoint or Apoquel may help if allergies are severe — discuss with your vet.');
+    health.items.push('If itching is severe, ask your vet about prescription treatment.');
     health.items.push('Redness between the toes is common. Ask your veterinarian before using an antiseptic soak.');
   }
 
   if (environment.includes('hot')) {
-    health.items.push('Heatstroke kills Frenchies — learn the signs: excessive drooling, bright red gums, vomiting.');
+    health.items.push(`Heatstroke is an emergency. ${OVERHEATING_FIRST_AID}`);
     health.items.push('Never leave your Frenchie in a parked car, even with windows cracked.');
   }
 
   if (weight === 'over28' && bodyCondition >= 6) {
-    health.items.push(`At ${wt.label} with body score ${bodyCondition}/9, your Frenchie is at higher risk for IVDD (disc disease).`);
-    health.items.push('Avoid jumping on/off furniture — use ramps or pet stairs.');
+    health.items.push(`At ${wt.label} and body score ${bodyCondition}/9, your Frenchie is at higher risk for IVDD (disc disease).`);
+    health.items.push('Avoid jumping on and off furniture. Use a ramp or pet stairs.');
   }
 
   sections.push(health);
@@ -235,7 +233,7 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
     articleLink: { label: 'Supplement Guide: Puppy to Senior', url: 'https://frenchyfab.com/supplements-for-french-bulldogs-what-you-need-to-know/' },
   };
 
-  supplements.items.push('Probiotics DAILY — Frenchies have sensitive stomachs; look for multi-strain formulas.');
+  supplements.items.push('Ask your vet before starting a probiotic. Not every dog needs one.');
 
   if (lifeStage === 'senior') {
     supplements.items.push('Ask your veterinarian whether a joint supplement is appropriate, and what dose they want for this dog.');
@@ -253,17 +251,17 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   }
 
   if (concern === 'breathing') {
-    supplements.items.push('Maintain lean body weight — single most impactful thing for breathing.');
+    supplements.items.push('No supplement treats noisy breathing. A lean body weight helps more.');
     supplements.items.push('Do not add anti-inflammatory supplements for breathing without a veterinary exam.');
   }
 
   if (concern === 'diet') {
-    supplements.items.push('Digestive enzymes with meals can improve nutrient absorption.');
-    supplements.items.push('Pumpkin puree (1–2 tbsp per meal) for fiber and digestive regularity.');
+    supplements.items.push('Use digestive enzymes only if your vet has found a problem that needs them.');
+    supplements.items.push('Plain pumpkin (not pie filling) is a common fiber add-in. Ask your vet how much suits your dog.');
   }
 
   if (bodyCondition >= 7) {
-    supplements.items.push('L-Carnitine supports fat metabolism — helpful for weight management.');
+    supplements.items.push('No supplement replaces measured meals for weight loss.');
   }
 
   sections.push(supplements);
@@ -277,16 +275,16 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
     };
 
     if (environment.includes('apartment')) {
-      env.items.push('Create a designated potty schedule — take out first thing AM, after meals, and before bed.');
+      env.items.push('Keep a toilet schedule: first thing in the morning, after meals and before bed.');
       env.items.push('Use puzzle feeders and snuffle mats to burn mental energy indoors.');
       env.items.push('Socialize in controlled settings to prevent reactivity from limited exposure.');
       if (activityLevel === 'low') {
-        env.items.push('Even in an apartment, daily walks are non-negotiable for physical and mental health.');
+        env.items.push('Apartment dogs still need daily walks when the weather is cool enough.');
       }
     }
 
     if (environment.includes('house')) {
-      env.items.push('Fence gaps and pools are hazards — Frenchies cannot swim (they sink).');
+      env.items.push('Check fence gaps, and fence off pools. Most Frenchies cannot swim.');
       env.items.push('Provide shade and fresh water outdoors at all times.');
       if (lifeStage === 'puppy') {
         env.items.push('Puppy-proof the yard: remove toxic plants (lilies, sago palm, azaleas).');
@@ -294,14 +292,14 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
     }
 
     if (environment.includes('hot')) {
-      env.items.push('Keep indoor temperature below 75°F with AC or fans.');
+      env.items.push('Keep a cool room at home with AC or fans.');
       env.items.push('Provide a cooling mat or elevated mesh bed.');
       env.items.push('Freeze a Kong with plain, xylitol-free peanut butter for a cooling treat (xylitol is toxic to dogs, so check the label).');
     }
 
     if (environment.includes('cold')) {
       env.items.push('Provide a warm, draft-free sleeping area with an elevated bed.');
-      env.items.push('Limit outdoor time to 15–20 minutes when below freezing.');
+      env.items.push('Limit outdoor time to 15 to 20 minutes when it is below freezing.');
       env.items.push('Consider dog booties to protect paws from salt and ice.');
     }
 
@@ -314,13 +312,13 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
       icon: '🦮',
       title: 'Leash Training & Harness Tips',
       items: [
-        'Use a front-clip, no-pull harness — never a flat collar for pullers.',
+        'Use a front-clip harness, never a neck collar, for a dog that pulls.',
         'Practice "stop & wait": freeze when your Frenchie pulls, walk when there\'s slack.',
         'Reward heel position with high-value treats (cheese, chicken) during walks.',
-        'Start with 10-minute structured training walks before longer outings.',
-        'Change direction unpredictably — this teaches your Frenchie to watch you.',
-        'Everyone in the household MUST follow the same leash rules — consistency is everything.',
-        `At ${wt.label}, your Frenchie has enough strength to pull hard — start training early.`,
+        'Start with short training walks before longer outings.',
+        'Change direction often, so your Frenchie learns to watch you.',
+        'Everyone at home should follow the same leash rules.',
+        'Frenchies are strong for their size, so start training early.',
       ],
       articleLink: { label: 'Best Harness for Frenchies That Pull', url: 'https://frenchyfab.com/best-harness-for-french-bulldog-that-pulls/' },
     });
@@ -331,14 +329,14 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
       icon: '💚',
       title: 'Preventive Wellness Checklist',
       items: [
-        `Keep your Frenchie at body score 4–5 (currently ${bodyCondition}/9).`,
-        'Maintain a consistent daily routine — Frenchies thrive on predictability.',
+        `Aim for body score 4 to 5 out of 9 (you chose ${bodyCondition}/9).`,
+        'Keep a steady daily routine.',
         'Rotate toys weekly to prevent boredom.',
-        'Practice regular handling exercises — paws, ears, mouth — for stress-free vet visits.',
+        'Practice handling paws, ears and mouth, so vet visits are calmer.',
         lifeStage === 'puppy'
           ? 'Socialize your puppy with 3+ new experiences per week before 16 weeks.'
           : 'Continue exposing your Frenchie to new environments to maintain confidence.',
-        'Mental enrichment is as tiring as physical exercise — use puzzle toys daily.',
+        'Use puzzle toys daily. They tire the mind without heat or hard running.',
       ],
     });
   }

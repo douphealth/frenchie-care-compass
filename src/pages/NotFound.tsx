@@ -6,7 +6,7 @@ const NotFound = () => {
 
   useEffect(() => {
     document.title = 'Page not found | FrenchyFab Care Compass';
-    // The SPA answers unknown paths with 200, so keep them out of search indexes.
+    // The worker answers unknown paths with 404. This covers visits that reach the static host directly.
     const robots = document.createElement('meta');
     robots.name = 'robots';
     robots.content = 'noindex';

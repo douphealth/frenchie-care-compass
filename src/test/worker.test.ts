@@ -10,6 +10,12 @@ import worker, {
   verifyStripeSignature,
   brevoListId,
 } from '../../worker/careplan-proxy.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { OVERLAY } from '../../worker/legacyOverlay.js';
+import { DailyFoodNumbers, dailyFood } from '@/lib/feeding';
+import { heatRule, heatRuleText } from '@/lib/heat';
+import type { QuizAnswers } from '@/lib/quizData';
 
 const SESSION = 'cs_test_a1B2c3D4e5F6g7H8';
 const ANSWERS = { lifeStage: 'adult', weight: '20-28', bodyCondition: 5, concern: 'breathing', activityLevel: 'moderate', environment: ['apartment', 'hot'] };
@@ -82,7 +88,7 @@ describe('worker: payment rules', () => {
     expect(isPaidVaultSession(paidSession({ status: 'open' }))).toBe(false);
     expect(isPaidVaultSession(paidSession({ line_items: { data: [{ price: { id: EMERGENCY_CARD_PRICE_ID } }] } }))).toBe(false);
     expect(isPaidVaultSession(paidSession({ payment_intent: { id: 'pi', latest_charge: { refunded: true } } }))).toBe(false);
-    expect(isPaidVaultSession(paidSession({ payment_intent: { id: 'pi', latest_charge: { amount_refunded: 799 } } }))).toBe(false);
+    expect(isPaidVaultSession(paidSession({ payment_intent: { id: 'pi', latest_charge: { amount: 799, amount_refunded: 799 } } }))).toBe(false);
   });
 
   it('validates quiz answers before they reach Stripe metadata', () => {
@@ -419,6 +425,82 @@ describe('worker: vault content is server-gated', () => {
   });
 });
 
+describe('worker: paid text matches the dog on screen', () => {
+  const vault = async (answers: unknown, session = paidSession()) => {
+    mockFetch([[/checkout\/sessions\/cs_test/, ok(session)]]);
+    const res = await worker.fetch(post('/functions/v1/vault-content', { sessionId: SESSION, answers }), env, undefined);
+    return { status: res.status, text: JSON.stringify(await res.json()) };
+  };
+
+  it('uses the weight, food label and breathing notes sent by the app', async () => {
+    const answers = { ...ANSWERS, concern: 'diet', weightKg: 13, kcalPerCup: 400, breathing: { exercise: 'tires' } } as QuizAnswers;
+    const food = dailyFood(answers) as DailyFoodNumbers;
+    const { text } = await vault(answers);
+    expect(text).toContain(`about ${food.kcal} kcal a day`);
+    expect(text).toContain(`about ${food.cups} cups a day`);
+    expect(text).toContain(heatRuleText(heatRule(answers)));
+  });
+
+  it('gives a puppy without age and weight no number, in the paid text too', async () => {
+    const { text } = await vault({ ...ANSWERS, lifeStage: 'puppy', concern: 'diet' });
+    expect(text).not.toMatch(/\d+ kcal/);
+  });
+
+  it('falls back to the answers saved at checkout, and drops junk details', async () => {
+    expect((await vault(undefined)).status).toBe(200);
+    expect((await vault({ ...ANSWERS, weightKg: 'x', kcalPerCup: -3, breathing: 'no' })).status).toBe(200);
+  });
+
+  it('does not put the new details into Stripe metadata', () => {
+    expect(parseAnswers({ ...ANSWERS, weightKg: 11, health: 'special', breathing: { sound: 'raspy' } })).toEqual(ANSWERS);
+  });
+});
+
+describe('worker: addresses', () => {
+  const page = (path: string, status = 200) => {
+    // The static host answers every unknown path with the app and 200, like the live one.
+    mockFetch([[/pages\.dev/, () => new Response('<!doctype html><div id="root"></div>', { status, headers: { 'content-type': 'text/html' } })]]);
+    return worker.fetch(new Request(`https://care-plan.frenchyfab.com${path}`), env, undefined);
+  };
+  it.each(['/', '/account', '/account/', '/payment-success', '/payment-success?session_id=cs_test_x'])('serves %s', async (path) => {
+    expect((await page(path)).status).toBe(200);
+  });
+  it('still serves the app pages when the static host itself says 404', async () => {
+    mockFetch([
+      [/index\.html/, () => new Response('<div id="root"></div>', { status: 200, headers: { 'content-type': 'text/html' } })],
+      [/pages\.dev/, () => new Response('', { status: 404 })],
+    ]);
+    expect((await worker.fetch(new Request('https://care-plan.frenchyfab.com/payment-success'), env, undefined)).status).toBe(200);
+  });
+  it.each(['/terms', '/nope/deep'])('answers 404 with the app for %s', async (path) => {
+    const res = await page(path);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    expect(await res.text()).toContain('id="root"');
+  });
+  it('answers 404 for a missing file instead of a web page', async () => {
+    const res = await page('/assets/gone-12345678.js');
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain('root');
+  });
+});
+
+describe('worker: corrections for the old app files', () => {
+  it('still corrects the build published on 2026-12-11', async () => {
+    mockFetch([[/pages\.dev/, () => new Response(`x="${OVERLAY[0][0]}"`, { status: 200, headers: { 'content-type': 'application/javascript' } })]]);
+    const res = await worker.fetch(new Request('https://care-plan.frenchyfab.com/assets/Index-abcdefgh.r1.js'), env, undefined);
+    expect(await res.text()).toContain(OVERLAY[0][1]);
+  });
+
+  it('finds nothing to correct in this source', () => {
+    const files = readdirSync(resolve(__dirname, '../'), { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile() && /\.tsx?$/.test(f.name) && !/test/.test(f.parentPath))
+      .map((f) => readFileSync(join(f.parentPath, f.name), 'utf8')).join('\n');
+    // The minified entries cannot appear in source. tools check them against the build.
+    expect(OVERLAY.map(([from]) => from).filter((from) => files.includes(from))).toEqual([]);
+  });
+});
+
 describe('worker: refunds and accounts', () => {
   it('does not send a fulfilment email from the webhook without KV', async () => {
     const payload = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: SESSION } } });
@@ -436,6 +518,8 @@ describe('worker: refunds and accounts', () => {
   it('revokes a stored entitlement when Stripe reports a refund', async () => {
     env.CAREPLAN_KV = fakeKv({
       'entitlement:pi:pi_123': JSON.stringify({ sessionId: SESSION, email: 'buyer@example.com', paid: true, refunded: false, paymentIntentId: 'pi_123' }),
+      // The email record is only closed when it belongs to the refunded purchase.
+      'entitlement:email:buyer@example.com': JSON.stringify({ sessionId: SESSION, email: 'buyer@example.com', paid: true, refunded: false }),
     });
     const payload = JSON.stringify({ type: 'charge.refunded', data: { object: { payment_intent: 'pi_123' } } });
     const sig = await signWebhook(payload, baseEnv.STRIPE_WEBHOOK_SECRET);

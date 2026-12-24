@@ -1,10 +1,30 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Flame, BookOpen } from 'lucide-react';
+import { Flame, PencilLine } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import DogDetailsFields from '@/components/DogDetailsFields';
 import { QuizAnswers } from '@/lib/quizData';
-import { buildMER } from '@/lib/clinical';
+import { DogDetails } from '@/lib/dogDetails';
+import { cupWord, dailyFood } from '@/lib/feeding';
 
-const CalorieCard = ({ answers }: { answers: QuizAnswers }) => {
-  const mer = buildMER(answers);
+type Props = {
+  answers: QuizAnswers;
+  onUpdate: (patch: DogDetails) => void;
+};
+
+const CalorieCard = ({ answers, onUpdate }: Props) => {
+  const food = dailyFood(answers);
+  const puppy = answers.lifeStage === 'puppy';
+  const [open, setOpen] = useState(food.status === 'needs-info');
+  const [draft, setDraft] = useState<DogDetails>({});
+  const [ok, setOk] = useState(true);
+
+  const save = () => {
+    onUpdate(draft);
+    setDraft({});
+    setOpen(false);
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -13,37 +33,67 @@ const CalorieCard = ({ answers }: { answers: QuizAnswers }) => {
       className="rounded-2xl border-2 border-primary/20 bg-card p-5 shadow-sm print-page"
     >
       <div className="flex items-center gap-2 mb-3">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
           <Flame className="w-5 h-5 text-primary" />
         </div>
-        <div>
-          <h3 className="font-black text-foreground font-display text-lg leading-tight">
-            Daily Calorie Target
-          </h3>
-          <p className="text-xs text-muted-foreground">Personalized MER calculation</p>
-        </div>
+        <h3 className="font-black text-foreground font-display text-lg leading-tight">Daily food estimate</h3>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 mb-3">
-        <div className="rounded-xl bg-muted/40 p-3">
-          <div className="text-2xl font-black text-primary">{mer.kcalPerDay}</div>
-          <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-bold">kcal / day</div>
+      {food.status === 'ok' ? (
+        <>
+          <p className="text-foreground">
+            <span className="text-3xl font-black text-primary" data-testid="card-kcal">{food.kcal}</span>{' '}
+            <span className="text-sm font-bold">kcal a day, as a starting point</span>
+          </p>
+          <p className="text-sm text-foreground mt-1">
+            About <strong data-testid="card-cups">{food.cups} {cupWord(food.cups)}</strong> a day{' '}
+            {food.kcalPerCupIsYours
+              ? `with your food at ${food.kcalPerCup} kcal per cup.`
+              : `if your food has ${food.kcalPerCup} kcal per cup. Foods differ a lot, so check the label.`}
+          </p>
+          <div className="text-xs text-muted-foreground space-y-1.5 mt-3">
+            <p>Worked out for {food.basis}.</p>
+            <p>{food.reason}</p>
+            <p>Dogs of the same weight can need up to 30% more or less. Weigh your dog regularly and adjust with your vet. Not for a pregnant, nursing or ill dog.</p>
+            <p>
+              Formula from:{' '}
+              {food.sources.map((s, i) => (
+                <span key={s.url}>
+                  {i > 0 && ', '}
+                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{s.label}</a>
+                </span>
+              ))}.
+            </p>
+          </div>
+        </>
+      ) : (
+        <div role="status" data-testid="card-no-number" className="rounded-xl border-2 border-warning/40 bg-warning/10 p-4">
+          <p className="text-sm font-black text-foreground mb-1">
+            {food.status === 'ask-vet' ? 'Ask your vet for the amount' : 'No food number yet'}
+          </p>
+          <p className="text-sm text-foreground">{food.message}</p>
         </div>
-        <div className="rounded-xl bg-muted/40 p-3">
-          <div className="text-2xl font-black text-primary">{mer.cupsPerDay}</div>
-          <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-bold">cups / day*</div>
-        </div>
-      </div>
+      )}
 
-      <div className="text-xs text-muted-foreground space-y-1 mb-3">
-        <p><span className="font-bold text-foreground">K-factor used:</span> {mer.k} ({mer.kLabel})</p>
-        <p>{mer.kReason}</p>
-        <p>*Assumes 350 kcal/cup average kibble. Always cross-check your food's label.</p>
-      </div>
-
-      <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2 py-1 rounded-full">
-        <BookOpen className="w-3 h-3" />
-        {mer.citation}
+      <div className="no-print mt-4">
+        {open ? (
+          <div className="rounded-xl bg-muted/40 p-4 space-y-4">
+            <DogDetailsFields
+              lifeStage={answers.lifeStage}
+              fields={puppy ? ['age', 'weight', 'kcalPerCup', 'health'] : ['weight', 'kcalPerCup', 'health']}
+              value={{ ...answers, ...draft }}
+              onChange={(patch, valid) => { setDraft((d) => ({ ...d, ...patch })); setOk(valid); }}
+            />
+            <Button type="button" onClick={save} disabled={!ok || Object.keys(draft).length === 0} className="w-full h-12 rounded-xl font-black">
+              Update the food amount
+            </Button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 text-sm font-bold text-primary underline min-h-[44px] text-left">
+            <PencilLine className="w-4 h-4 shrink-0" />
+            {puppy ? 'Change age, weight or food label' : 'Use the exact weight or my food label'}
+          </button>
+        )}
       </div>
     </motion.div>
   );

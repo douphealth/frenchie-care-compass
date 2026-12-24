@@ -28,7 +28,9 @@
  */
 
 import { buildVaultPack } from '../src/lib/vaultPack.ts';
-import { readAuthSession, routeAuth } from './auth.js';
+import { parseDogDetails } from '../src/lib/dogDetails.ts';
+import { OVERLAY, OVERLAY_TAG } from './legacyOverlay.js';
+import { confirmAccountEmail, entitlementFor, readAuthSession, routeAuth } from './auth.js';
 
 export const PUBLIC_ORIGIN = 'https://care-plan.frenchyfab.com';
 export const PREMIUM_PRICE_ID = 'price_1TFD07GCqwm95OGXc26k5JkI';
@@ -50,7 +52,12 @@ const DEV_ORIGINS = ['http://localhost:8080', 'http://127.0.0.1:8080'];
 const RECOVERY_COOLDOWN_S = 10 * 60;
 const WEBHOOK_TOLERANCE_S = 5 * 60;
 const SUPPORT_EMAIL = 'info@frenchyfab.com';
-const WORKER_VERSION = 'worker-2026-11-25';
+const WORKER_VERSION = 'worker-2026-12-24-safety';
+/** The tag that frenchyfab.com already uses. Set the variable AMAZON_TAG to change it, or to "" for none. */
+const DEFAULT_AMAZON_TAG = 'papalex-ff-20';
+/** Pages of the app. Any other address without a file extension answers 404. */
+const APP_PATHS = ['/', '/index.html', '/account', '/payment-success'];
+const VAULT_PAYMENT_LINK_ID = 'plink_1UD6mZGCqwm95OGXsj41UCMi';
 
 const SECURITY_CSP = [
   "default-src 'self'",
@@ -185,8 +192,10 @@ export function sessionPriceIds(session) {
 
 export function chargeRefunded(session) {
   const charge = session?.payment_intent?.latest_charge;
-  if (!charge || typeof charge !== 'object') return false;
-  return charge.refunded === true || Number(charge.amount_refunded || 0) > 0 || charge.disputed === true;
+  if (!charge || typeof charge !== "object") return false;
+  // Only a full refund or a dispute closes the Vault. A partial refund keeps it open.
+  const amount = Number(charge.amount || 0);
+  return charge.refunded === true || amount > 0 && Number(charge.amount_refunded || 0) >= amount || charge.disputed === true;
 }
 
 /** The single rule for "this person paid for the vault". */
@@ -332,21 +341,29 @@ async function rememberEntitlement(env, session) {
   const email = sessionEmail(session);
   const paid = isPaidVaultSession(session);
   const paymentIntent = session.payment_intent;
-  const paymentIntentId = typeof paymentIntent === 'string' ? paymentIntent : paymentIntent?.id || null;
+  const paymentIntentId = typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id || null;
   const record = {
     sessionId: session.id,
     email,
     paid,
     refunded: chargeRefunded(session),
     includeEmergencyCard: paid && sessionPriceIds(session).includes(EMERGENCY_CARD_PRICE_ID),
-    customerId: typeof session.customer === 'string' ? session.customer : null,
+    customerId: typeof session.customer === "string" ? session.customer : null,
     paymentIntentId,
-    updatedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   };
   const encoded = JSON.stringify(record);
   await kv.put(`entitlement:session:${session.id}`, encoded);
-  if (email) await kv.put(`entitlement:email:${email}`, encoded);
   if (paymentIntentId) await kv.put(`entitlement:pi:${paymentIntentId}`, encoded);
+  // An unpaid checkout, or another product bought with the same email, must not replace a paid Vault record.
+  if (email && (paid || await emailRecordIs(kv, email, session.id))) await kv.put(`entitlement:email:${email}`, encoded);
+}
+async function emailRecordIs(kv, email, sessionId) {
+  try {
+    return JSON.parse(await kv.get(`entitlement:email:${email}`) || "null")?.sessionId === sessionId;
+  } catch {
+    return false;
+  }
 }
 
 async function revokeByPaymentIntent(env, paymentIntentId) {
@@ -355,7 +372,11 @@ async function revokeByPaymentIntent(env, paymentIntentId) {
   const raw = await kv.get(`entitlement:pi:${paymentIntentId}`);
   if (!raw) return false;
   let record;
-  try { record = JSON.parse(raw); } catch { return false; }
+  try {
+    record = JSON.parse(raw);
+  } catch {
+    return false;
+  }
   record.paid = false;
   record.refunded = true;
   record.includeEmergencyCard = false;
@@ -363,7 +384,8 @@ async function revokeByPaymentIntent(env, paymentIntentId) {
   const encoded = JSON.stringify(record);
   await kv.put(`entitlement:pi:${paymentIntentId}`, encoded);
   if (record.sessionId) await kv.put(`entitlement:session:${record.sessionId}`, encoded);
-  if (record.email) await kv.put(`entitlement:email:${record.email}`, encoded);
+  // Refunding a duplicate payment must not close the purchase the customer kept.
+  if (record.email && await emailRecordIs(kv, record.email, record.sessionId)) await kv.put(`entitlement:email:${record.email}`, encoded);
   return true;
 }
 
@@ -444,7 +466,7 @@ async function verifyPayment(request, env) {
   const paid = isPaidVaultSession(session);
   const email = sessionEmail(session);
   await rememberEntitlement(env, session);
-
+  if (paid && email) await confirmAccountEmail(request, env, email);
   if (paid && email && body?.fulfil === true) {
     try {
       await fulfilOnce(env, session);
@@ -483,6 +505,9 @@ async function handleStripeWebhook(request, env) {
   }
 
   if (event?.type === 'charge.refunded' || event?.type === 'charge.dispute.created') {
+    if (event.type === 'charge.refunded' && event?.data?.object?.refunded === false) {
+      return json(request, { received: true, ignored: true, reason: 'partial-refund' });
+    }
     const pi = event?.data?.object?.payment_intent;
     const piId = typeof pi === 'string' ? pi : pi?.id;
     const revoked = await revokeByPaymentIntent(env, piId);
@@ -494,7 +519,7 @@ async function handleStripeWebhook(request, env) {
     return json(request, { received: true, ignored: true, reason: 'one-time-purchase' });
   }
 
-  if (event?.type !== 'checkout.session.completed') {
+  if (event?.type !== 'checkout.session.completed' && event?.type !== 'checkout.session.async_payment_succeeded') {
     return json(request, { received: true, ignored: true });
   }
 
@@ -529,7 +554,7 @@ async function vaultContent(request, env) {
   let sessionId = typeof body?.sessionId === 'string' ? body.sessionId : '';
   if (!sessionId) {
     const auth = await readAuthSession(request, env);
-    if (auth?.email && env.CAREPLAN_KV) {
+    if (auth?.email && env.CAREPLAN_KV && await entitlementFor(env, auth.email)) {
       const raw = await env.CAREPLAN_KV.get(`entitlement:email:${auth.email}`);
       try {
         const record = raw ? JSON.parse(raw) : null;
@@ -549,7 +574,11 @@ async function vaultContent(request, env) {
   }
   if (!isPaidVaultSession(session)) return json(request, { error: 'Vault is locked' }, 403);
   await rememberEntitlement(env, session);
-  const answers = sessionAnswers(session) || parseAnswers(body?.answers);
+  await confirmAccountEmail(request, env, sessionEmail(session));
+  // The dog as it is on the buyer's screen now, so the paid text shows the same food amount and heat rule.
+  // The answers saved at checkout are the fallback. Whether the vault opens was decided above.
+  const current = parseAnswers(body?.answers);
+  const answers = current ? { ...current, ...parseDogDetails(body.answers) } : sessionAnswers(session);
   if (!answers) return json(request, { error: 'Quiz answers are missing. Retake the quiz on this device.' }, 409);
   return json(request, { pack: buildVaultPack(answers) });
 }
@@ -597,46 +626,76 @@ async function billingPortal(request, env) {
 }
 
 async function restorePurchase(request, env) {
-  const limited = await rateLimit(request, env, 'restore-purchase', 8);
+  const limited = await rateLimit(request, env, "restore-purchase", 8);
   if (limited) return limited;
   if (!env.STRIPE_SECRET_KEY || !env.BREVO_API_KEY) {
-    return json(request, { error: 'Purchase recovery is not configured' }, 503);
+    return json(request, { error: "Purchase recovery is not configured" }, 503);
   }
   const body = await readJson(request);
   const email = normalizeEmail(body?.email);
-  if (!isValidEmail(email)) return json(request, { error: 'A valid email is required' }, 400);
-
+  if (!isValidEmail(email)) return json(request, { error: "A valid email is required" }, 400);
   try {
     const list = await stripe(env, `/checkout/sessions?limit=20&status=complete&customer_details[email]=${encodeURIComponent(email)}`);
-    for (const candidate of list.data || []) {
-      if (candidate.payment_status !== 'paid') continue;
-      const session = await retrieveSession(env, candidate.id);
-      if (!isPaidVaultSession(session)) continue;
-      if (await firstTime(env, `recovery:${session.id}`, RECOVERY_COOLDOWN_S, true)) {
-        await sendVaultEmail(env, email, session.id, 'Here is your Care Vault link');
+    const ids = (list.data || []).filter((candidate) => candidate.payment_status === "paid").map((candidate) => candidate.id);
+    // Stripe may have stored the address with capital letters. Our own record is always lower case.
+    if (env.CAREPLAN_KV) {
+      try {
+        const known = JSON.parse(await env.CAREPLAN_KV.get(`entitlement:email:${email}`) || "null")?.sessionId;
+        if (known && !ids.includes(known)) ids.push(known);
+      } catch {
+      }
+    }
+    for (const id of ids) {
+      const session = await retrieveSession(env, id);
+      if (!isPaidVaultSession(session) || sessionEmail(session) !== email) continue;
+      const key = `recovery:${session.id}`;
+      if (await firstTime(env, key, RECOVERY_COOLDOWN_S, true)) {
+        try {
+          await sendVaultEmail(env, email, session.id, "Here is your Care Vault link");
+        } catch (error) {
+          // The email did not leave, so the customer must be able to try again at once.
+          if (env.CAREPLAN_KV) await env.CAREPLAN_KV.delete(key);
+          throw error;
+        }
       }
       break;
     }
-    // Same answer whether or not a purchase exists, so this route cannot be used to test emails.
     return json(request, { ok: true });
   } catch (error) {
-    console.error('restore-purchase', error.message);
-    return json(request, { error: 'Purchase recovery is unavailable' }, 502);
+    console.error("restore-purchase", error.message);
+    return json(request, { error: "Purchase recovery is unavailable" }, 502);
   }
 }
 
 /* --------------------------------------------------------------- lead routes */
 
-function handleHealth(request, env) {
-  return json(request, {
+async function handleHealth(request, env) {
+  const body = {
     ok: true,
     worker: WORKER_VERSION,
     stripeConfigured: Boolean(env.STRIPE_SECRET_KEY),
     webhookConfigured: Boolean(env.STRIPE_WEBHOOK_SECRET),
     brevoConfigured: Boolean(env.BREVO_API_KEY),
     kvBound: Boolean(env.CAREPLAN_KV),
-    checkoutMode: env.CHECKOUT_VIA_LINKS === '1' ? 'payment-links' : 'checkout-sessions',
-  });
+    checkoutMode: env.CHECKOUT_VIA_LINKS === "1" ? "payment-links" : "checkout-sessions"
+  };
+  if (new URL(request.url).searchParams.get("deep") !== "1") return json(request, body);
+  // Read-only. Says whether the keys really work for this product, never why or with what.
+  const limited = await rateLimit(request, env, "health-deep", 5);
+  if (limited) return limited;
+  try {
+    await stripe(env, `/checkout/sessions?limit=1&payment_link=${VAULT_PAYMENT_LINK_ID}`);
+    body.stripeCanReadVaultPayments = true;
+  } catch {
+    body.stripeCanReadVaultPayments = false;
+  }
+  try {
+    const res = await fetch("https://api.brevo.com/v3/account", { headers: { "api-key": env.BREVO_API_KEY || "", accept: "application/json" } });
+    body.brevoAcceptsThisWorker = res.ok;
+  } catch {
+    body.brevoAcceptsThisWorker = false;
+  }
+  return json(request, body);
 }
 
 /** Positive integer from BREVO_LIST_ID. Unset means list 8, the current dashboard value. */
@@ -740,27 +799,47 @@ async function proxyWp(request, url) {
 
 /* ------------------------------------------------------------ static site */
 
-/** Rewrites leftovers from older Lovable/Supabase bundles. Harmless on the current build. */
-function rewriteLegacy(body) {
-  return body
+/** Rewrites leftovers from older bundles. Harmless on the current build. */
+function rewriteLegacy(body, env, rename) {
+  let out = body
     .replaceAll(WP_ENDPOINT, `${PUBLIC_ORIGIN}/api/ffab-care/v1`)
     .replaceAll('https://frenchie-care-compass.lovable.app', PUBLIC_ORIGIN)
     .replaceAll('frenchie-care-compass.lovable.app', 'care-plan.frenchyfab.com')
     .replaceAll('https://zyxsijqazzhuudhmfitw.supabase.co', PUBLIC_ORIGIN)
     .replace(/<script[^>]+src=["']\/~flock\.js["'][^>]*><\/script>/gi, '');
+  for (const [from, to] of OVERLAY) out = out.replaceAll(from, () => to);
+  const tag = env?.AMAZON_TAG === undefined ? DEFAULT_AMAZON_TAG : String(env.AMAZON_TAG).trim();
+  if (/^[a-z0-9-]{3,40}$/i.test(tag)) out = out.replaceAll('https://www.amazon.com/s?k=', `https://www.amazon.com/s?tag=${tag}&k=`);
+  // Browsers keep /assets/*.js for a year. New names make every visitor load the corrected files.
+  if (rename) out = out.replace(/((?:["']\.\/|["']\/?assets\/)[A-Za-z.]+-[A-Za-z0-9_-]{8})\.js/g, `$1.${OVERLAY_TAG}.js`);
+  return out;
 }
 
-async function serveStatic(request, url) {
+async function serveStatic(request, url, env) {
   const method = request.method === 'HEAD' ? 'GET' : request.method;
   const headers0 = new Headers(request.headers);
   headers0.delete('host');
   headers0.delete('cookie');
-  let res = await fetch(`${STATIC_ORIGIN}${url.pathname}${url.search}`, { method, headers: headers0, redirect: 'follow' });
+  const renamed = url.pathname.startsWith('/assets/') && url.pathname.endsWith(`.${OVERLAY_TAG}.js`);
+  const upstreamPath = renamed ? url.pathname.replace(`.${OVERLAY_TAG}.js`, '.js') : url.pathname;
+  const isAsset = /\.[a-z0-9]{2,11}$/i.test(url.pathname);
+  if (!isAsset || /\.(?:js|html)$/i.test(url.pathname)) {
+    // This text is changed below, so "not modified" from the origin would keep an old copy alive.
+    headers0.delete('if-none-match');
+    headers0.delete('if-modified-since');
+  }
+  let res = await fetch(`${STATIC_ORIGIN}${upstreamPath}${url.search}`, { method, headers: headers0, redirect: 'follow' });
 
-  // SPA routes such as /payment-success: serve the app shell instead of the host's 404.
-  if (res.status === 404 && method === 'GET' && !/\.[a-z0-9]{2,5}$/i.test(url.pathname)) {
-    const shell = await fetch(`${STATIC_ORIGIN}/index.html`);
-    if (shell.ok) res = new Response(shell.body, { status: 200, headers: shell.headers });
+  // The static host answers every unknown address with the app and 200. Say 404 here, so a wrong address
+  // does not look fine. People still see the app's own "Page not found" screen.
+  const knownPage = APP_PATHS.includes(url.pathname.replace(/(.)\/$/, '$1'));
+  const isHtml = (res.headers.get('content-type') || '').includes('text/html');
+  if (isAsset && isHtml && !/\.html$/i.test(url.pathname)) {
+    return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-careplan-edge': WORKER_VERSION } });
+  }
+  if (!isAsset && method === 'GET' && (res.status === 404 || (!knownPage && res.ok && isHtml))) {
+    const shell = res.ok ? res : await fetch(`${STATIC_ORIGIN}/index.html`);
+    if (shell.ok) res = new Response(shell.body, { status: knownPage ? 200 : 404, headers: shell.headers });
   }
 
   const headers = new Headers(res.headers);
@@ -771,15 +850,17 @@ async function serveStatic(request, url) {
   headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains; preload');
   headers.delete('x-robots-tag');
-  if (url.pathname.startsWith('/payment-success')) headers.set('x-robots-tag', 'noindex');
+  if (url.pathname.startsWith('/payment-success') || res.status === 404) headers.set('x-robots-tag', 'noindex');
 
   const ct = headers.get('content-type') || '';
   if (ct.includes('text/html') || ct.includes('javascript')) {
-    const text = rewriteLegacy(await res.text());
+    const text = rewriteLegacy(await res.text(), env, renamed || ct.includes('text/html'));
     headers.delete('content-length');
+    headers.delete('etag');
+    headers.delete('last-modified');
     if (ct.includes('text/html')) {
       headers.set('content-security-policy', SECURITY_CSP);
-      headers.set('cache-control', 'public, max-age=300, must-revalidate');
+      headers.set('cache-control', res.status === 404 ? 'no-store' : 'public, max-age=300, must-revalidate');
     }
     return new Response(request.method === 'HEAD' ? null : text, { status: res.status, headers });
   }
@@ -821,6 +902,6 @@ export default {
     }
     if (url.pathname.startsWith('/api/ffab-care/v1')) return proxyWp(request, url);
     if (url.pathname.startsWith('/functions/v1/')) return json(request, { error: 'Not found' }, 404);
-    return serveStatic(request, url);
+    return serveStatic(request, url, env);
   },
 };

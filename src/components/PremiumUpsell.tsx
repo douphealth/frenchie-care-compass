@@ -9,6 +9,7 @@ import FeatureComparison from './FeatureComparison';
 import SocialProof from './SocialProof';
 import { publicFocusTitle } from '@/lib/publicFocus';
 import { loadProfile } from '@/lib/profileStore';
+import { EMERGENCY_GUIDES_FREE } from '@/lib/offerConfig';
 import { EMERGENCY_CARD_PRICE_USD, VAULT_PLUS_CARD_PRICE_USD, VAULT_PRICE_USD } from '@/lib/stripeConfig';
 
 type Props = {
@@ -24,8 +25,7 @@ const vaultFeatures = [
   'Skin, wrinkle, and ear care cadence',
   'Seasonal heat and cold calendar',
   'Vet visit prep sheet for this life stage',
-  'Emergency red-flag checklist (no medication doses)',
-  'When to call the vet',
+  ...(EMERGENCY_GUIDES_FREE ? [] : ['Emergency red-flag checklist (no medication doses)', 'When to call the vet']),
   'Printable grooming and feeding checklists',
   'A longer PDF you can keep',
 ];
@@ -210,7 +210,7 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
                 ADD: One-page emergency fridge card — <span className="text-red-600">+${EMERGENCY_CARD_PRICE_USD}</span>
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                The vault already includes the emergency checklist. This add-on is a separate large-type page meant for the fridge. It does not include medication doses.
+                {EMERGENCY_GUIDES_FREE ? 'The emergency checklist is already free on your results page and in the free PDF.' : 'The vault already includes the emergency checklist.'} This add-on is a separate large-type page meant for the fridge. It does not include medication doses.
               </p>
             </div>
           </div>
@@ -250,7 +250,7 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
           <div className="flex items-center justify-center gap-2 mt-3 py-2 px-4 rounded-lg bg-emerald-50 border border-emerald-200/50">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             <p className="text-xs font-bold text-emerald-700">
-              Questions about a charge: info@frenchyfab.com
+              Questions or a refund request: info@frenchyfab.com
             </p>
           </div>
           <p className="text-center text-xs text-muted-foreground mt-2">

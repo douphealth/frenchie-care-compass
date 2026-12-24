@@ -1,7 +1,11 @@
 import jsPDF from 'jspdf';
 import { PlanSection } from './planGenerator';
 import { QuizAnswers } from './quizData';
-import { buildMER } from './clinical';
+import { dailyFood, foodSentences } from './feeding';
+import { heatRule, heatRuleText } from './heat';
+import { formatWeight } from './dogDetails';
+import { buildEmergencyGuides } from './emergencyGuides';
+import { EMERGENCY_NOW } from './offerConfig';
 import { includedPremiumPages, PdfTier } from './pdfOutline';
 import type { FocusProgram } from './focusProgram';
 import frenchieHeroUrl from '@/assets/frenchie-hero.png';
@@ -99,15 +103,20 @@ const SECTION_COLORS: Record<number, { accent: readonly [number, number, number]
 };
 
 function stageLabel(s: string) { return s === 'puppy' ? 'Puppy' : s === 'senior' ? 'Senior' : 'Adult'; }
-function weightLabel(w: string) { return w === 'under20' ? 'Under 20 lbs' : w === '20-28' ? '20-28 lbs' : 'Over 28 lbs'; }
+function weightLabel(a: QuizAnswers) {
+  if (a.weightKg !== undefined) return formatWeight(a.weightKg, a.weightUnit);
+  if (a.lifeStage === 'puppy') return 'Not given';
+  return a.weight === 'under20' ? 'Under 20 lb' : a.weight === '20-28' ? '20 to 28 lb' : 'Over 28 lb';
+}
 function activityLabel(a: string) { return a === 'low' ? 'Low' : a === 'active' ? 'Active' : 'Moderate'; }
 function concernLabel(c: string) {
   const m: Record<string, string> = { skin: 'Skin & Allergies', pulling: 'Leash Pulling', diet: 'Diet & Weight', breathing: 'Breathing', wellness: 'General Wellness' };
   return m[c] || c;
 }
 
-function stripEmoji(str: string): string {
+export function stripEmoji(str: string): string {
   return str
+    .replace(/(\d)(?=[\u00BC-\u00BE\u2153\u2154\u215B-\u215E])/g, '$1 ')
     .replace(/[\u{1F600}-\u{1F64F}]/gu, '')
     .replace(/[\u{1F300}-\u{1F5FF}]/gu, '')
     .replace(/[\u{1F680}-\u{1F6FF}]/gu, '')
@@ -141,8 +150,6 @@ function stripEmoji(str: string): string {
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
-
-function getMealsPerDay(stage: string): number { return stage === 'puppy' ? 3 : 2; }
 
 export async function generatePDF(
   plan: PlanSection[],
@@ -431,8 +438,8 @@ export async function generatePDF(
   doc.text("YOUR FRENCHIE'S PROFILE", pw / 2, cardY + 8, { align: 'center' });
 
   const profileData = [
-    ['Life Stage', stageLabel(answers.lifeStage)],
-    ['Weight Range', weightLabel(answers.weight)],
+    ['Life Stage', `${stageLabel(answers.lifeStage)}${answers.lifeStage === 'puppy' && answers.ageWeeks !== undefined ? `, ${answers.ageWeeks} weeks` : ''}`],
+    ['Weight', weightLabel(answers)],
     ['Body Condition', `${answers.bodyCondition}/9`],
     ['Activity Level', activityLabel(answers.activityLevel)],
     ['Primary Concern', concernLabel(answers.concern)],
@@ -456,11 +463,17 @@ export async function generatePDF(
     doc.text(item[1], xLabel, rowY + 5.5);
   });
 
+  // Always in every PDF, free or paid.
+  doc.setFontSize(8.5);
+  doc.setTextColor(...C.rose);
+  doc.setFont('helvetica', 'bold');
+  doc.text(doc.splitTextToSize(EMERGENCY_NOW, contentW - 40) as string[], pw / 2, 217, { align: 'center' });
+
   // Date
   doc.setFontSize(7.5);
   doc.setTextColor(...C.textMuted);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Generated on ${today}`, pw / 2, 222, { align: 'center' });
+  doc.text(`Generated on ${today}`, pw / 2, 229, { align: 'center' });
 
   // Trust badges — refined
   const badgeY = 234;
@@ -534,7 +547,7 @@ export async function generatePDF(
   });
 
   // Bonus pages listing — omitted from the free PDF
-  if (premiumPages.size > 0) {
+  if (tier === 'premium') {
   y += 4;
   const bonusPages = [
     { label: 'Custom Feeding Chart & Portions', color: C.orange },
@@ -715,52 +728,42 @@ export async function generatePDF(
 
   drawPageTitle('Custom Feeding Chart & Portions', C.orange);
 
-  // Personalized calorie summary
-  const mer = buildMER(answers);
-  const meals = getMealsPerDay(answers.lifeStage);
-  const perMealCups = Math.round((mer.cupsPerDay / meals) * 4) / 4;
-  const portion = { cups: `${perMealCups} cups`, grams: `${Math.round(perMealCups * 113)}g` };
-
+  // Same calculation as the card and the plan text. See feeding.ts.
+  const food = dailyFood(answers);
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  const foodLines = foodSentences(food)
+    .concat(food.status === 'ok' ? [food.reason] : [])
+    .flatMap((line) => doc.splitTextToSize(stripEmoji(line), contentW - 12) as string[]);
+  const foodBoxH = 11 + foodLines.length * 4.6;
   doc.setFillColor(...C.orangeBg);
-  doc.roundedRect(mx, y, contentW, 24, 3, 3, 'F');
   doc.setDrawColor(...C.orange);
   doc.setLineWidth(0.4);
-  doc.roundedRect(mx, y, contentW, 24, 3, 3, 'S');
-  doc.setFontSize(9);
+  doc.roundedRect(mx, y, contentW, foodBoxH, 3, 3, 'FD');
   doc.setTextColor(...C.orange);
   doc.setFont('helvetica', 'bold');
-  doc.text("YOUR FRENCHIE'S DAILY NUTRITION TARGET", mx + 6, y + 7);
-  doc.setFontSize(8);
+  doc.text(food.status === 'ok' ? 'DAILY FOOD ESTIMATE' : 'NO FOOD AMOUNT FOR THIS DOG YET', mx + 6, y + 7);
   doc.setTextColor(...C.text);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Estimated energy: about ${mer.kcalPerDay} kcal/day  |  Meals/Day: ${meals}  |  Per Meal: ~${portion.cups} (~${portion.grams})`, mx + 6, y + 15);
-  doc.text(`Based on: ${stageLabel(answers.lifeStage)}, ${weightLabel(answers.weight)}, Body Score ${answers.bodyCondition}/9, ${activityLabel(answers.activityLevel)} activity`, mx + 6, y + 21);
-  y += 30;
+  doc.text(foodLines, mx + 6, y + 13);
+  y += foodBoxH + 6;
 
-  // Daily feeding schedule table
-  doc.setFontSize(11);
-  doc.setTextColor(...C.brown);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Daily Feeding Schedule', mx, y + 4);
-  y += 10;
-
-  const scheduleRows = answers.lifeStage === 'puppy'
-    ? [
-        ['Breakfast', '7:00 AM', portion.cups, portion.grams, 'Main kibble + DHA supplement'],
-        ['Lunch', '12:30 PM', portion.cups, portion.grams, 'Main kibble + probiotic'],
-        ['Dinner', '6:00 PM', portion.cups, portion.grams, 'Main kibble + fish oil'],
-      ]
-    : [
-        ['Breakfast', '7:30 AM', portion.cups, portion.grams, 'Main kibble + probiotic + fish oil'],
-        ['Dinner', '6:00 PM', portion.cups, portion.grams, 'Main kibble + any supplements'],
-      ];
-
-  drawTable(
-    ['Meal', 'Time', 'Cups', 'Grams', 'Notes'],
-    scheduleRows,
-    [28, 24, 22, 22, contentW - 96 > 40 ? contentW - 96 : 40],
-    C.orange
-  );
+  if (food.status === 'ok') {
+    doc.setFontSize(11);
+    doc.setTextColor(...C.brown);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Daily Feeding Schedule', mx, y + 4);
+    y += 10;
+    const share = food.meals === 3 ? "1/3 of the day's food" : "1/2 of the day's food";
+    doc.setFontSize(9);
+    doc.setTextColor(...C.text);
+    doc.setFont('helvetica', 'normal');
+    doc.text(
+      `${food.meals === 3 ? 'Breakfast 7:00 AM, lunch 12:30 PM, dinner 6:00 PM' : 'Breakfast 7:30 AM, dinner 6:00 PM'}: ${share} each time, about ${food.kcalPerMeal} kcal.`,
+      mx, y + 1
+    );
+    y += 4;
+  }
 
   // Macronutrient targets
   y += 4;
@@ -794,25 +797,33 @@ export async function generatePDF(
   doc.text('Daily Treat Allowance (10% Rule)', mx, y + 4);
   y += 10;
 
-  const treatCal = Math.round(mer.kcalPerDay * 0.1);
-  const safeTreats = [
-    ['Blueberries (5-6)', `~${Math.round(treatCal * 0.15)} kcal`, 'Antioxidants, vitamins'],
-    ['Baby carrot sticks (2-3)', `~${Math.round(treatCal * 0.1)} kcal`, 'Low cal, dental health'],
-    ['Frozen green beans', `~${Math.round(treatCal * 0.08)} kcal`, 'Filling, very low calorie'],
-    ['Small training treats', `~${Math.round(treatCal * 0.3)} kcal`, 'Use for obedience work'],
-    ['Plain pumpkin (1 tbsp)', `~${Math.round(treatCal * 0.12)} kcal`, 'Fiber, digestive support'],
-  ];
-
+  doc.setFontSize(8.5);
+  doc.setTextColor(...C.text);
+  doc.setFont('helvetica', 'normal');
+  doc.text(
+    food.status === 'ok'
+      ? `Keep all treats together under about ${food.treatKcal} kcal a day, and take them out of the daily food.`
+      : 'Keep all treats together under 10% of the daily amount your vet gives you.',
+    mx, y + 1
+  );
+  y += 6;
   drawTable(
-    ['Safe Treat', `Calories (of ${treatCal} kcal budget)`, 'Benefit'],
-    safeTreats,
-    [46, 52, contentW - 98 > 30 ? contentW - 98 : 30],
+    ['Treat', 'How much', 'Note'],
+    [
+      ['Blueberries', '5 or 6', 'Fresh or frozen'],
+      ['Carrot', '2 or 3 small pieces', 'Cut small to avoid choking'],
+      ['Green beans', 'A few', 'Plain, no salt or sauce'],
+      ['Training treats', 'Check kcal on the pack', 'Break into tiny pieces'],
+      ['Plain pumpkin', '1 tablespoon', 'Not pie filling'],
+    ],
+    [46, 52, contentW - 98],
     C.amber
   );
 
   // Foods to avoid
-  y += 4;
-  ensureSpace(40);
+  y += 1;
+  // The box is 34 high and may end just above the footer line at ph - 14.
+  ensureSpace(28);
   doc.setFillColor(...C.roseBg);
   doc.roundedRect(mx, y, contentW, 34, 3, 3, 'F');
   doc.setDrawColor(...C.rose);
@@ -887,7 +898,7 @@ export async function generatePDF(
         'Trim nails (every 2-3 weeks)',
         'Bath with pH-balanced, hypoallergenic shampoo',
         'Apply leave-in conditioner (if dry skin)',
-        'Express anal glands if needed (or vet visit)',
+        'If your dog scoots, ask the vet to check anal glands',
         'Deep clean bedding, blankets, and crate',
         'Replace worn grooming tools',
       ],
@@ -967,7 +978,7 @@ export async function generatePDF(
         'Begin flea/tick prevention',
         'Schedule annual vet checkup',
         'Update vaccinations',
-        'Allergy season prep: start antihistamines if prescribed',
+        'Allergy season: follow your vet plan if you have one',
         'Increase outdoor walks (moderate temps)',
         'Deep clean and swap winter bedding',
         'Check for seasonal pollen allergies',
@@ -980,9 +991,9 @@ export async function generatePDF(
       items: [
         'CRITICAL: Limit outdoor time to early AM/late PM',
         'Provide cooling mat and shade at all times',
-        'Carry water on every walk -- offer every 10 min',
+        'Carry water on every walk and offer it often',
         'Watch for heatstroke signs (heavy panting, drool)',
-        'Use cooling vest for temps above 70F',
+        `No exercise from ${heatRule(answers).noExerciseFromF}F, toilet breaks only`,
         'Increase wrinkle cleaning (moisture/sweat)',
         'Test pavement temp before walks (5-sec hand test)',
       ],
@@ -1062,7 +1073,9 @@ export async function generatePDF(
   doc.setFontSize(8);
   doc.setTextColor(...C.brown);
   doc.setFont('helvetica', 'bold');
-  doc.text('PRO TIP: Set monthly calendar reminders for flea/tick treatment, nail trims, and weigh-ins.', mx + 6, y + 9);
+  doc.setFontSize(7.5);
+  const heatLines = doc.splitTextToSize(heatRuleText(heatRule(answers)), contentW - 12) as string[];
+  doc.text(heatLines, mx + 6, y + 6);
 
   addFooter();
   }
@@ -1088,21 +1101,21 @@ export async function generatePDF(
     ? [
         ['8 Weeks', 'DHPP #1, deworming, fecal test', 'Weight, growth rate, conformation'],
         ['12 Weeks', 'DHPP #2, bordetella, deworming', 'Socialization review, bite check'],
-        ['16 Weeks', 'DHPP #3, rabies vaccine', 'BOAS baseline assessment'],
+        ['16 Weeks', 'DHPP #3, rabies vaccine', 'Ask vet to check breathing'],
         ['6 Months', 'Spay/neuter consult, bloodwork', 'Dental check, growth plate review'],
         ['12 Months', 'Full wellness exam, titers', 'Adult diet transition plan'],
       ]
     : answers.lifeStage === 'senior'
     ? [
         ['Every 6 months', 'Full bloodwork + urinalysis', 'Kidney, liver, thyroid function'],
-        ['Annual', 'Dental cleaning under anesthesia', 'Discuss BOAS protocol for anesthesia'],
-        ['Annual', 'Cardiac evaluation / ECG', 'Check for age-related heart changes'],
+        ['Annual', 'Dental exam, cleaning if needed', 'Discuss BOAS protocol for anesthesia'],
+        ['Annual', 'Heart check', 'Check for age-related heart changes'],
         ['Bi-annual', 'Joint assessment & mobility check', 'IVDD screening, pain management'],
         ['As needed', 'Lump/bump biopsy', 'Any new growth should be checked'],
       ]
     : [
         ['Every 6 months', 'Wellness exam + weight check', 'Body condition score assessment'],
-        ['Annual', 'DHPP/rabies boosters (or titers)', 'Discuss any behavior changes'],
+        ['Annual', 'Vaccine check: boosters if due', 'Discuss any behavior changes'],
         ['Annual', 'Dental exam (cleaning if needed)', 'Full oral health assessment'],
         ['Annual', 'Full bloodwork panel', 'Baseline for future comparison'],
         ['As needed', 'Skin/allergy consultation', 'If chronic scratching, hot spots, etc.'],
@@ -1159,7 +1172,7 @@ export async function generatePDF(
     '2. Should we adjust the current diet or supplements?',
     '3. Are all vaccinations up to date, or should we do titers?',
     '4. Any breed-specific screenings recommended at this age?',
-    '5. Should we evaluate BOAS severity or discuss surgery?',
+    '5. Does my dog need a breathing (BOAS) assessment?',
     '6. What dental care schedule do you recommend?',
     '7. Are there any concerns based on today\'s exam?',
     '8. When should we schedule the next visit?',
@@ -1213,7 +1226,7 @@ export async function generatePDF(
         'Fresh water bowl (change 2x daily)',
         `Feed ${answers.lifeStage === 'puppy' ? '3 meals' : '2 meals'} at consistent times`,
         'Clean facial wrinkles & nose fold',
-        `${answers.activityLevel === 'active' ? '30-40' : '15-25'} min walk (avoid heat)`,
+        `Walks as in your exercise plan. No exercise from ${heatRule(answers).noExerciseFromF}F`,
         'Check ears for redness or odor',
         'Brief teeth/gum inspection',
       ],
@@ -1276,10 +1289,10 @@ export async function generatePDF(
   drawPageTitle('Emergency Quick Reference', C.rose);
 
   const emergencies = [
-    { title: 'Heatstroke', signs: 'Heavy panting, drooling, vomiting, wobbly gait', action: 'Move to shade/AC immediately. Apply cool (not cold) water to paws and belly. Rush to vet.' },
-    { title: 'Choking / Breathing Crisis', signs: 'Blue tongue/gums, gagging, pawing at mouth', action: 'Check airway for obstruction. If visible, carefully remove. CPR if needed. Emergency vet immediately.' },
-    { title: 'Allergic Reaction', signs: 'Swollen face/eyes, hives, difficulty breathing', action: 'Remove the trigger if you know it. Do not give human medication unless a veterinarian tells you the product and dose. Go to a vet if breathing changes.' },
-    { title: 'Seizure', signs: 'Uncontrolled shaking, loss of consciousness, drooling', action: 'Do NOT restrain. Clear area of hazards. Time the seizure. Vet visit within 24 hours; emergency if > 3 min.' },
+    { title: 'Heatstroke', signs: 'Heavy panting, drooling, vomiting, wobbly gait', action: 'Cool first: shade or AC, cool water over the whole body, plus a fan. Keep water away from the nose and mouth. Then go to an emergency vet now.' },
+    { title: 'Choking / Breathing Crisis', signs: 'Blue, grey or purple tongue or gums, gagging, pawing at mouth', action: 'Go to an emergency vet immediately and call on the way. Remove an object only if you can see it and reach it easily.' },
+    { title: 'Allergic Reaction', signs: 'Swollen face/eyes, hives, difficulty breathing', action: 'Swollen face or trouble breathing: emergency vet now. Hives only: call your vet today. Do not give human medication unless a veterinarian tells you the product and dose.' },
+    { title: 'Seizure', signs: 'Uncontrolled shaking, loss of consciousness, drooling', action: 'Do NOT restrain. Clear area of hazards. Time the seizure. Emergency if it lasts over 3 min or there is more than one in 24 hours. Otherwise call the vet today.' },
     { title: 'Poisoning', signs: 'Vomiting, diarrhea, lethargy, tremors', action: 'Note what was ingested. Call ASPCA Poison Control: (888) 426-4435. Do NOT induce vomiting unless directed.' },
     { title: 'IVDD / Back Injury', signs: 'Yelping when touched, reluctance to move, dragging legs', action: 'Restrict movement immediately. Carry (do not let walk). Emergency vet -- possible spinal emergency.' },
   ];
@@ -1336,14 +1349,30 @@ export async function generatePDF(
   addFooter();
   }
 
+  // Same words as on screen. See emergencyGuides.ts.
+  if (premiumPages.has('vet-guide')) {
+    doc.addPage();
+    newPageBg();
+    y = 20;
+    buildEmergencyGuides(answers).forEach((guide) => {
+      ensureSpace(40);
+      drawPageTitle(guide.title, C.rose);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      guide.items.forEach((item, i) => drawItemCard(item, false, i, 3));
+      y += 6;
+    });
+    addFooter();
+  }
+
   if (premiumPages.has('emergency-fridge-card')) {
     doc.addPage();
     newPageBg();
     y = 20;
     drawPageTitle('Emergency Fridge Card', C.rose);
     const fridgeLines = [
-      'Difficult breathing, blue gums, or collapse: emergency clinic now.',
-      'Heat distress: move indoors, room-temperature water on belly and paws, call a vet. No ice baths.',
+      'Difficult breathing, blue, grey or purple gums, or collapse: emergency vet now.',
+      'Heat distress: cool water over the body plus a fan, starting now. Then emergency vet.',
       'Possible poison: call ASPCA Animal Poison Control (888) 426-4435. Do not induce vomiting unless they say so.',
       'Cannot walk or cries when lifted: limit movement and see an emergency vet.',
       'Do not give human medication unless a veterinarian gives the product and the dose.',

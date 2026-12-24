@@ -1,4 +1,5 @@
 import { QuizAnswers } from './quizData';
+import { hasBreathingTrouble } from './heat';
 
 export type AffiliateProduct = {
   id: string;
@@ -8,9 +9,11 @@ export type AffiliateProduct = {
   url: string;
   emoji: string;
   warning?: boolean;
+  /** The answer this pick comes from. Missing means it is a general pick, and the page says so. */
+  because?: string;
 };
 
-const DEFAULT_AMAZON_TAG = (import.meta.env.VITE_AMAZON_TAG as string | undefined)?.trim() || '';
+const DEFAULT_AMAZON_TAG = (import.meta.env.VITE_AMAZON_TAG as string | undefined)?.trim() || 'papalex-ff-20';
 
 /** Appends an Amazon Associates `tag=` parameter to Amazon URLs when configured. */
 export function withAmazonTag(rawUrl: string, tag: string = DEFAULT_AMAZON_TAG): string {
@@ -31,23 +34,15 @@ const CATALOG: Record<string, AffiliateProduct> = {
     id: 'slow-feeder',
     title: 'Slow-Feeder Bowl (Maze Pattern)',
     badge: 'For fast eaters',
-    why: 'Slows down gulping, which means less swallowed air. A common, low-cost fix for gas and post-meal regurgitation in flat-faced dogs.',
+    why: 'Slows down a dog that gulps its food. Skip it if your dog already eats calmly. Regurgitation after meals needs a vet, not a bowl.',
     url: 'https://www.amazon.com/s?k=outward+hound+slow+feeder',
     emoji: '🥣',
-  },
-  probiotic: {
-    id: 'probiotic',
-    title: 'Vet-Formulated Dog Probiotic',
-    badge: 'Gut & stomach support',
-    why: 'A common gut-support option. Results vary, and a veterinarian should weigh in if stools stay loose.',
-    url: 'https://www.amazon.com/s?k=purina+forti+flora+probiotic',
-    emoji: '💊',
   },
   yHarness1: {
     id: 'y-harness-1',
     title: 'Y-Shaped Front-Clip Harness',
-    badge: 'Breathing-safe harness',
-    why: 'Y-front design keeps all pressure off the trachea — essential for any Frenchie with raspy or noisy breathing.',
+    badge: 'Harness, not a collar',
+    why: 'A Y-shaped front sits on the chest, so the leash does not pull on the throat.',
     url: 'https://www.amazon.com/s?k=ruffwear+front+range+harness',
     emoji: '🦺',
   },
@@ -55,14 +50,14 @@ const CATALOG: Record<string, AffiliateProduct> = {
     id: 'y-harness-2',
     title: 'Padded No-Pull Y-Harness',
     badge: 'Padded chest plate',
-    why: 'Soft chest plate distributes pull pressure across the sternum, never the throat.',
+    why: 'A padded chest plate spreads the pull across the chest instead of the throat.',
     url: 'https://www.amazon.com/s?k=julius+k9+harness',
     emoji: '🐶',
   },
   coolingVest: {
     id: 'cooling-vest',
     title: 'Evaporative Cooling Vest',
-    badge: 'Heat-stress prevention',
+    badge: 'For warm days',
     why: 'A wet vest can make a dog feel cooler. It does not make hot-weather exercise safe, and it is not a treatment for heatstroke.',
     url: 'https://www.amazon.com/s?k=ruffwear+swamp+cooler',
     emoji: '🥶',
@@ -70,39 +65,26 @@ const CATALOG: Record<string, AffiliateProduct> = {
   collarWarning: {
     id: 'collar-warning',
     title: 'Never use a neck collar for walks',
-    badge: '⚠️ Critical safety warning',
-    why: 'Frenchies already have a compromised airway. Any pulling pressure on the neck can trigger acute respiratory distress.',
-    url: 'https://www.akc.org/expert-advice/health/brachycephalic-syndrome-in-dogs/',
+    badge: 'Safety note',
+    why: 'Flat-faced dogs already work harder to breathe. A leash on a neck collar presses on the throat when the dog pulls.',
+    url: 'https://www.akc.org/expert-advice/lifestyle/choosing-the-right-dog-harness/',
     emoji: '🚫',
     warning: true,
   },
 };
 
+/** Each pick names the answer behind it. With no matching answer we show general picks without a reason. */
 export function pickProducts(answers: QuizAnswers, amazonTag: string = DEFAULT_AMAZON_TAG): AffiliateProduct[] {
   const out: AffiliateProduct[] = [];
+  const add = (because: string, ...items: AffiliateProduct[]) => items.forEach((p) => out.push({ ...p, because }));
 
-  if (answers.concern === 'diet' || answers.concern === 'breathing') {
-    out.push(CATALOG.slowFeeder, CATALOG.probiotic);
-  }
+  if (hasBreathingTrouble(answers)) add('you told us about breathing', CATALOG.collarWarning, CATALOG.yHarness1);
+  if (answers.concern === 'pulling') add('you chose leash training', CATALOG.collarWarning, CATALOG.yHarness1, CATALOG.yHarness2);
+  if (answers.concern === 'diet') add('you chose diet and weight', CATALOG.slowFeeder);
+  if (answers.environment?.includes('hot')) add('you live in a hot climate', CATALOG.coolingVest);
 
-  if (answers.concern === 'breathing') {
-    out.push(CATALOG.collarWarning, CATALOG.yHarness1, CATALOG.yHarness2);
-  }
+  if (out.length === 0) out.push(CATALOG.yHarness1);
 
-  if (answers.environment?.includes('hot') || answers.concern === 'breathing') {
-    out.push(CATALOG.coolingVest);
-  }
-
-  if (answers.concern === 'skin') {
-    out.push(CATALOG.yHarness1); // y-harness avoids collar irritation on neck folds
-  }
-
-  // Always recommend at least one safety item
-  if (out.length === 0) {
-    out.push(CATALOG.yHarness1, CATALOG.slowFeeder);
-  }
-
-  // De-dupe and apply configured Amazon Associates tag
   const seen = new Set<string>();
   return out
     .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))

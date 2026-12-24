@@ -61,7 +61,7 @@ const LandingHero = ({ onStart }: Props) => (
           in Under 2 Minutes
         </h1>
         <p className="text-muted-foreground text-sm md:text-base leading-relaxed max-w-md mx-auto">
-          Build a breed-specific routine for feeding, exercise, skin care, heat safety, and health watchouts — based on your French Bulldog's age, lifestyle, and needs.
+          Build a breed-specific routine for feeding, exercise, skin care, heat safety, and health watchouts, based on your French Bulldog's age, lifestyle, and needs.
         </p>
       </div>
 

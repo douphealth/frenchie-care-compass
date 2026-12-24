@@ -4,6 +4,7 @@ import { Check, Crown, Loader2 } from 'lucide-react';
 import { createCheckout } from '@/lib/revenueBackend';
 import { loadProfile } from '@/lib/profileStore';
 import { QuizAnswers } from '@/lib/quizData';
+import { EMERGENCY_GUIDES_FREE } from '@/lib/offerConfig';
 import { VAULT_PRICE_USD, VAULT_PRODUCT_NAME } from '@/lib/stripeConfig';
 
 type Props = {
@@ -18,6 +19,7 @@ const FREE_ITEMS = [
   'This personalized care plan, on screen',
   'Calorie estimate and feeding basics',
   'Grooming, exercise and safety notes',
+  ...(EMERGENCY_GUIDES_FREE ? ['Emergency red-flag checklist and "when to call the vet" guide'] : []),
   'Free PDF and calendar file',
 ];
 
@@ -26,8 +28,9 @@ const VAULT_ITEMS = [
   'Daily routine and meal timing',
   'Feeding chart and printable grooming and weekly checklists',
   'Seasonal care calendar and heat and cold protocol',
-  'Vet visit prep sheet and a "when to call the vet" guide',
-  'Emergency red-flag checklist (no medication doses)',
+  ...(EMERGENCY_GUIDES_FREE
+    ? ['Vet visit prep sheet']
+    : ['Vet visit prep sheet and a "when to call the vet" guide', 'Emergency red-flag checklist (no medication doses)']),
   'A longer Vault PDF to keep',
 ];
 

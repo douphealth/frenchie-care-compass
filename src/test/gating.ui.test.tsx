@@ -46,12 +46,13 @@ describe('results vault gate', () => {
       <ResultsScreen
         plan={[{ icon: 'utensils', title: 'Feeding', items: ['Fresh water'] }]}
         answers={answers}
+        onUpdate={() => {}}
         onStartOver={() => {}}
         onUpgrade={() => {}}
       />,
     );
 
-    expect(await screen.findByText(/Premium modules — locked/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Premium modules — unlocked/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/Premium modules, locked/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Premium modules, unlocked/i)).not.toBeInTheDocument();
   });
 });
