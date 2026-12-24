@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Thermometer } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
-import { QuizAnswers } from '@/lib/quizData';
-import { HEAT_ZONE_TEXT, HeatZone, heatRule, heatRuleText, heatZone, toC } from '@/lib/heat';
+import { HEAT_ZONE_TEXT, HeatAnswers, HeatZone, heatRule, heatRuleText, heatZone, toC } from '@/lib/heat';
 import { SOURCES } from '@/lib/sources';
 
 const zoneColor: Record<HeatZone, string> = { ok: 'bg-success', shorter: 'bg-warning', 'no-exercise': 'bg-destructive' };
@@ -17,7 +16,7 @@ const MIN = 50;
 const MAX = 100;
 const pct = (f: number) => ((f - MIN) / (MAX - MIN)) * 100;
 
-const HeatStressMeter = ({ answers }: { answers: Pick<QuizAnswers, 'concern' | 'breathing'> }) => {
+const HeatStressMeter = ({ answers }: { answers: HeatAnswers }) => {
   // Bands, message and rule text all come from heat.ts. No limits are written here.
   const rule = heatRule(answers);
   const [tempF, setTempF] = useState(65);
@@ -70,8 +69,8 @@ const HeatStressMeter = ({ answers }: { answers: Pick<QuizAnswers, 'concern' | '
       </div>
 
       <p className="text-xs text-muted-foreground mt-3">
-        A cautious rule, because no vet body gives one exact limit for Frenchies. Based on{' '}
-        <a href={SOURCES.petmdHeat.url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{SOURCES.petmdHeat.label}</a>{' '}and{' '}
+        No vet body gives one exact limit for Frenchies, so the steps are our own careful choice. Some flat-faced breeds overheat from 70°F (21°C). Sources:{' '}
+        <a href={SOURCES.bwgHeat.url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{SOURCES.bwgHeat.label}</a>{' '}and{' '}
         <a href={SOURCES.pdsaHeat.url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{SOURCES.pdsaHeat.label}</a>.
       </p>
     </motion.div>

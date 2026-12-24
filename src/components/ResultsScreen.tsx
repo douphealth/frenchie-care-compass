@@ -11,6 +11,7 @@ import CalorieCard from './results/CalorieCard';
 import BoasScorecard from './results/BoasScorecard';
 import HeatStressMeter from './results/HeatStressMeter';
 import UrgentVetBanner from './results/UrgentVetBanner';
+import BasedOn from './results/BasedOn';
 import EmergencyGuides from './results/EmergencyGuides';
 import { EMERGENCY_GUIDES_FREE } from '@/lib/offerConfig';
 import { boasScore } from '@/lib/clinical';
@@ -291,6 +292,8 @@ const ResultsScreen = ({ plan, answers, onUpdate, onStartOver, onUpgrade }: Prop
         )}
         {!stored.leadCaptured && <OptionalEmailSignup answers={answers} plan={plan} />}
 
+        <BasedOn />
+
         {/* Actions */}
         <div className="no-print mt-6 flex items-center justify-center gap-3">
           <Button onClick={onStartOver} variant="outline" className="rounded-xl gap-2 h-11">
@@ -317,7 +320,7 @@ const ResultsScreen = ({ plan, answers, onUpdate, onStartOver, onUpgrade }: Prop
             </a>
           </div>
           <p className="text-[10px] text-muted-foreground/60 pb-4">
-            This plan provides general guidance. Always consult your veterinarian for medical decisions.
+            This plan provides general guidance. No veterinarian has reviewed it. Always consult yours for medical decisions.
           </p>
         </div>
       </div>
