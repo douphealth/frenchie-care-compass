@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Lock, Calendar, Utensils, AlertTriangle, Stethoscope, Thermometer, CheckCircle2, Target } from 'lucide-react';
 import type { FocusProgram } from '@/lib/focusProgram';
 import type { PremiumModule } from '@/lib/premiumContent';
+import { EMERGENCY_GUIDES_FREE } from '@/lib/offerConfig';
 
 type Props = {
   onUpgrade: () => void;
@@ -15,10 +16,15 @@ type Props = {
 const lockedItems = [
   { icon: Utensils, label: 'Daily routine & meal timing' },
   { icon: Calendar, label: 'Seasonal care calendar' },
-  { icon: AlertTriangle, label: 'Emergency red-flag checklist' },
-  { icon: Stethoscope, label: 'When to call the vet' },
+  ...(EMERGENCY_GUIDES_FREE ? [] : [
+    { icon: AlertTriangle, label: 'Emergency red-flag checklist' },
+    { icon: Stethoscope, label: 'When to call the vet' },
+  ]),
   { icon: Thermometer, label: 'Heat and cold protocol' },
 ];
+
+/** The server still sends both guides to buyers. When they are free they are already on the page. */
+const FREE_IDS = EMERGENCY_GUIDES_FREE ? ['emergency', 'vet-guide'] : [];
 
 const LockedModules = ({ onUpgrade, unlocked, teaserTitle, program, modules = [], vaultState = 'idle' }: Props) => {
 
@@ -42,7 +48,7 @@ const LockedModules = ({ onUpgrade, unlocked, teaserTitle, program, modules = []
           <div className="flex items-center gap-2 mb-1">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             <span className="text-xs font-black text-emerald-700 uppercase tracking-wider">
-              Premium modules — unlocked
+              Premium modules, unlocked
             </span>
           </div>
           <section className="rounded-xl border border-amber-300 bg-amber-50/60 p-4">
@@ -73,7 +79,7 @@ const LockedModules = ({ onUpgrade, unlocked, teaserTitle, program, modules = []
           </section>
           </>
           )}
-          {modules.map((module) => (
+          {modules.filter((m) => !FREE_IDS.includes(m.id)).map((module) => (
             <section
               key={module.id}
               className={`rounded-xl border p-4 ${module.urgent ? 'border-red-200 bg-red-50/50' : 'border-emerald-200/70 bg-emerald-50/40'}`}
@@ -94,7 +100,7 @@ const LockedModules = ({ onUpgrade, unlocked, teaserTitle, program, modules = []
           <div className="flex items-center gap-2 mb-3">
             <Lock className="w-4 h-4 text-amber-500" />
             <span className="text-xs font-black text-amber-700 uppercase tracking-wider">
-              Premium modules — locked
+              Premium modules, locked
             </span>
           </div>
           <button

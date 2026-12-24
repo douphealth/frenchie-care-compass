@@ -1,32 +1,28 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Thermometer, BookOpen } from 'lucide-react';
+import { Thermometer } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
-import { heatRisk, HeatZone } from '@/lib/clinical';
+import { QuizAnswers } from '@/lib/quizData';
+import { HEAT_ZONE_TEXT, HeatZone, heatRule, heatRuleText, heatZone, toC } from '@/lib/heat';
+import { SOURCES } from '@/lib/sources';
 
-const zoneColor: Record<HeatZone, string> = {
-  safe: 'bg-success',
-  caution: 'bg-warning',
-  danger: 'bg-orange-500',
-  emergency: 'bg-destructive',
+const zoneColor: Record<HeatZone, string> = { ok: 'bg-success', shorter: 'bg-warning', 'no-exercise': 'bg-destructive' };
+const zoneBox: Record<HeatZone, string> = {
+  ok: 'bg-success/15 text-success-ink border-success/30',
+  shorter: 'bg-warning/15 text-warning-ink border-warning/40',
+  'no-exercise': 'bg-destructive/15 text-destructive-ink border-destructive/40',
 };
 
-const zoneLabel: Record<HeatZone, string> = {
-  safe: 'Safe',
-  caution: 'Caution',
-  danger: 'Danger',
-  emergency: 'Emergency',
-};
+const MIN = 50;
+const MAX = 100;
+const pct = (f: number) => ((f - MIN) / (MAX - MIN)) * 100;
 
-type Props = { onZoneChange?: (z: HeatZone) => void };
-
-const HeatStressMeter = ({ onZoneChange }: Props) => {
-  const [tempF, setTempF] = useState(78);
-  const risk = useMemo(() => heatRisk(tempF), [tempF]);
-  useEffect(() => { onZoneChange?.(risk.zone); }, [risk.zone, onZoneChange]);
-
-  // Map 50–100°F to 0–100% height
-  const fillPct = Math.max(0, Math.min(100, ((tempF - 50) / 50) * 100));
+const HeatStressMeter = ({ answers }: { answers: Pick<QuizAnswers, 'concern' | 'breathing'> }) => {
+  // Bands, message and rule text all come from heat.ts. No limits are written here.
+  const rule = heatRule(answers);
+  const [tempF, setTempF] = useState(65);
+  const [touched, setTouched] = useState(false);
+  const zone = heatZone(rule, tempF);
 
   return (
     <motion.div
@@ -35,67 +31,49 @@ const HeatStressMeter = ({ onZoneChange }: Props) => {
       transition={{ delay: 0.3 }}
       className="rounded-2xl border-2 border-primary/20 bg-card p-5 shadow-sm print-page"
     >
-      <div className="flex items-center gap-2 mb-4">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
           <Thermometer className="w-5 h-5 text-primary" />
         </div>
-        <div>
-          <h3 className="font-black text-foreground font-display text-lg leading-tight">
-            Heat-Stress Meter
-          </h3>
-          <p className="text-xs text-muted-foreground">Flat-faced breeds overheat fast</p>
+        <h3 className="font-black text-foreground font-display text-lg leading-tight">Is it too hot for a walk?</h3>
+      </div>
+
+      <p className="text-sm text-foreground mb-4">{heatRuleText(rule)}</p>
+
+      <div className="no-print space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-xs font-bold text-muted-foreground">
+            {touched ? 'Outside now' : 'Example. Move the slider to the temperature outside.'}
+          </span>
+          <span className="text-2xl font-black text-foreground whitespace-nowrap">
+            {tempF}°F <span className="text-sm font-bold text-muted-foreground">{toC(tempF)}°C</span>
+          </span>
+        </div>
+
+        <div className="flex h-2.5 rounded-full overflow-hidden" aria-hidden="true">
+          <div className={zoneColor.ok} style={{ width: `${pct(rule.shorterFromF)}%` }} />
+          <div className={zoneColor.shorter} style={{ width: `${pct(rule.noExerciseFromF) - pct(rule.shorterFromF)}%` }} />
+          <div className={`${zoneColor['no-exercise']} flex-1`} />
+        </div>
+        <Slider value={[tempF]} onValueChange={(v) => { setTempF(v[0]); setTouched(true); }} min={MIN} max={MAX} step={1} thumbLabel="Outside temperature in °F" />
+        <div className="relative h-4 text-[11px] text-muted-foreground" aria-hidden="true">
+          <span className="absolute left-0">{MIN}°F</span>
+          <span className="absolute -translate-x-1/2" style={{ left: `${pct(rule.shorterFromF)}%` }}>{rule.shorterFromF}°</span>
+          <span className="absolute -translate-x-1/2" style={{ left: `${pct(rule.noExerciseFromF)}%` }}>{rule.noExerciseFromF}°</span>
+          <span className="absolute right-0">{MAX}°F</span>
+        </div>
+
+        <div role="status" data-testid="heat-zone" className={`rounded-xl p-3 text-sm border-2 ${zoneBox[zone]}`}>
+          <p className="font-black mb-0.5">{HEAT_ZONE_TEXT[zone].label}</p>
+          <p>{HEAT_ZONE_TEXT[zone].message}</p>
         </div>
       </div>
 
-      <div className="flex gap-4 items-stretch">
-        {/* Thermometer */}
-        <div className="relative w-12 shrink-0 flex flex-col items-center">
-          <div className="relative flex-1 w-4 rounded-full bg-muted overflow-hidden border-2 border-border">
-            {/* Zone bands */}
-            <div className="absolute inset-x-0 bottom-0 h-[40%] bg-success/40" />
-            <div className="absolute inset-x-0 bottom-[40%] h-[20%] bg-warning/40" />
-            <div className="absolute inset-x-0 bottom-[60%] h-[10%] bg-orange-500/50" />
-            <div className="absolute inset-x-0 bottom-[70%] h-[30%] bg-destructive/50" />
-            {/* 80°F absolute limit marker */}
-            <div className="absolute inset-x-0 bottom-[60%] h-0.5 bg-destructive" />
-            {/* Mercury fill */}
-            <motion.div
-              className={`absolute inset-x-0 bottom-0 ${zoneColor[risk.zone]}`}
-              animate={{ height: `${fillPct}%` }}
-              transition={{ type: 'spring', stiffness: 120, damping: 18 }}
-            />
-          </div>
-          <div className={`mt-2 w-8 h-8 rounded-full ${zoneColor[risk.zone]} border-2 border-card`} />
-        </div>
-
-        <div className="flex-1 space-y-3">
-          <div className="flex items-baseline justify-between">
-            <span className="text-xs font-bold uppercase text-muted-foreground">Current temp</span>
-            <span className="text-2xl font-black text-foreground">{tempF}°F</span>
-          </div>
-          <Slider value={[tempF]} onValueChange={(v) => setTempF(v[0])} min={50} max={100} step={1} thumbLabel="Current temperature in °F" />
-          <div className="flex justify-between text-[10px] text-muted-foreground">
-            <span>50°F</span><span>80°F caution</span><span>100°F</span>
-          </div>
-
-          <div className={`rounded-xl p-3 text-xs font-semibold border-2 ${
-            risk.zone === 'safe' ? 'bg-success/15 text-success-ink border-success/30'
-            : risk.zone === 'caution' ? 'bg-warning/15 text-warning-ink border-warning/40'
-            : risk.zone === 'danger' ? 'bg-orange-500/15 text-orange-800 border-orange-400'
-            : 'bg-destructive/15 text-destructive-ink border-destructive/40'
-          }`}>
-            <div className="font-black uppercase tracking-wide text-[10px] mb-1">
-              Zone: {zoneLabel[risk.zone]}
-            </div>
-            {risk.message}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2 py-1 rounded-full">
-        <BookOpen className="w-3 h-3" />
-        {risk.citation}
-      </div>
+      <p className="text-xs text-muted-foreground mt-3">
+        A cautious rule, because no vet body gives one exact limit for Frenchies. Based on{' '}
+        <a href={SOURCES.petmdHeat.url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{SOURCES.petmdHeat.label}</a>{' '}and{' '}
+        <a href={SOURCES.pdsaHeat.url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{SOURCES.pdsaHeat.label}</a>.
+      </p>
     </motion.div>
   );
 };

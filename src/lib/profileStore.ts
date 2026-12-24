@@ -37,5 +37,10 @@ export function saveProfile(patch: Partial<StoredProfile>) {
 }
 
 export function clearProfile() {
-  try { localStorage.removeItem(KEY); } catch { /* */ }
+  try {
+    // Starting over clears the quiz, never the paid access.
+    const { entitlement, email, leadCaptured } = loadProfile();
+    localStorage.removeItem(KEY);
+    if (entitlement) saveProfile({ entitlement, email, leadCaptured });
+  } catch { /* */ }
 }

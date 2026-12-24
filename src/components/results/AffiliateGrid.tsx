@@ -5,17 +5,21 @@ import { pickProducts } from '@/lib/affiliateCatalog';
 
 const AffiliateGrid = ({ answers }: { answers: QuizAnswers }) => {
   const products = pickProducts(answers);
+  const matched = products.some((p) => p.because);
 
   return (
     <div className="mt-6 no-print">
       <div className="flex items-center gap-2 mb-3">
         <ShoppingBag className="w-4 h-4 text-primary" />
         <h3 className="text-sm font-black uppercase tracking-wider text-foreground">
-          Picked for Your Frenchie
+          {matched ? 'Gear that fits your answers' : 'Gear many Frenchie owners use'}
         </h3>
       </div>
       <p className="text-xs text-muted-foreground mb-4">
-        Curated based on your quiz answers. Affiliate links — we may earn a small commission at no cost to you.
+        {matched
+          ? 'Each card says which answer it comes from.'
+          : 'None of your answers called for special gear, so this is a general pick, not a personal one.'}{' '}
+        The Amazon links are affiliate links to a search page. We may earn a small commission. None of this replaces a vet.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -49,12 +53,13 @@ const AffiliateGrid = ({ answers }: { answers: QuizAnswers }) => {
                   <span>{p.title}</span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-snug">{p.why}</p>
+                <p className="text-xs text-foreground font-semibold leading-snug mt-1">{p.because ? `Shown because ${p.because}.` : 'General pick.'}</p>
               </div>
             </div>
             <div className={`mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-bold ${
               p.warning ? 'border-destructive/20 text-destructive-ink' : 'border-border/60 text-primary'
             }`}>
-              <span>{p.warning ? 'Read AKC safety guide' : 'View on Amazon'}</span>
+              <span>{p.warning ? 'Read AKC safety guide' : 'Search on Amazon'}</span>
               <ExternalLink className="w-3.5 h-3.5 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
             </div>
           </motion.a>

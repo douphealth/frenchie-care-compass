@@ -36,7 +36,9 @@ describe('premium gating', () => {
   });
 
   it('keeps vault pages out of the free PDF', () => {
-    expect(includedPremiumPages('free')).toEqual([]);
+    // The two emergency pages may be free, see offerConfig.ts. Nothing else is.
+    expect(includedPremiumPages('free', true, true)).toEqual(['emergency-reference', 'vet-guide']);
+    expect(includedPremiumPages('free', true, false)).toEqual([]);
     expect(includedPremiumPages('premium')).toContain('emergency-reference');
     expect(includedPremiumPages('premium')).not.toContain('emergency-fridge-card');
     expect(includedPremiumPages('premium', true)).toContain('emergency-fridge-card');

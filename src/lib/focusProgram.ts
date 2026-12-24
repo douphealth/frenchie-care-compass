@@ -1,5 +1,6 @@
 import { QuizAnswers } from './quizData';
-import { buildMER } from './clinical';
+import { dailyFood } from './feeding';
+import { heatRule, heatRuleText } from './heat';
 
 /**
  * The paid vault's centrepiece: a 4-week, week-by-week program for the owner's main concern.
@@ -46,7 +47,7 @@ function skin(a: QuizAnswers): FocusProgram {
         week: 3,
         title: 'Bathing and ears',
         actions: [
-          'Bathe with a gentle dog shampoo no more than every 1-2 weeks, unless your vet prescribed a medicated one. Rinse twice as long as you lather.',
+          'Bathe with a gentle dog shampoo no more than every 2-3 weeks, unless your vet prescribed a medicated one. Rinse twice as long as you lather.',
           'Check ears weekly: redness, a yeasty smell or brown discharge goes on the vet list.',
           a.environment.includes('hot')
             ? 'In hot weather, dry skin folds after every outing. Heat and humidity make fold infections more likely.'
@@ -67,7 +68,7 @@ function skin(a: QuizAnswers): FocusProgram {
       'Open sores, bleeding, or patches of hair loss',
       'Head shaking with a smelly ear',
       'Itching that wakes your dog at night',
-      'Swelling of the face or hives after eating something new',
+      'Swelling of the face or hives after eating something new. Go to an emergency vet now if breathing changes or your dog vomits or collapses',
     ],
   };
 }
@@ -126,14 +127,16 @@ function pulling(a: QuizAnswers): FocusProgram {
 }
 
 function diet(a: QuizAnswers): FocusProgram {
-  const mer = buildMER(a);
-  const treatKcal = Math.round((mer.kcalPerDay * 0.1) / 5) * 5;
+  const food = dailyFood(a);
+  const puppy = a.lifeStage === 'puppy';
   const underweight = a.bodyCondition <= 3;
   const overweight = a.bodyCondition >= 6;
   return {
     id: 'diet',
     title: '4-week feeding & weight plan',
-    goal: underweight
+    goal: puppy
+      ? 'Steady growth with measured meals, so changes are caught early.'
+      : underweight
       ? 'Rule out a medical cause for low weight, then rebuild condition with measured meals.'
       : overweight
         ? 'Slow, steady weight loss that you can measure, without hunger fights.'
@@ -146,14 +149,18 @@ function diet(a: QuizAnswers): FocusProgram {
         actions: [
           'Weigh your dog: step on a bathroom scale holding your Frenchie, then subtract your own weight.',
           'Measure meals with a kitchen scale or a real measuring cup, not a scoop.',
-          `Start from about ${mer.kcalPerDay} kcal a day and the kcal/cup printed on your bag.`,
+          food.status === 'ok'
+            ? `Start from about ${food.kcal} kcal a day and the kcal per cup printed on your bag.`
+            : food.message,
         ],
       },
       {
         week: 2,
         title: 'Treat budget',
         actions: [
-          `Keep treats under about ${treatKcal} kcal a day (10% of the total).`,
+          food.status === 'ok'
+            ? `Keep treats under about ${food.treatKcal} kcal a day (10% of the total).`
+            : 'Keep treats under 10% of the daily amount your vet gives you.',
           'Use pieces of the day\'s kibble, or plain green beans, as training rewards.',
           'One person feeds, or everyone ticks a shared list, so meals are not doubled.',
         ],
@@ -161,12 +168,25 @@ function diet(a: QuizAnswers): FocusProgram {
       {
         week: 3,
         title: 'First adjustment',
-        actions: underweight
+        actions: puppy
+          ? [
+            'Weigh your puppy and work out the food amount again. Growing puppies need a new number often.',
+            'Do not cut or raise a puppy\'s food by yourself because of body shape. Ask your vet first.',
+            'Feel the ribs: with flat fingers you should feel them easily without seeing them.',
+          ]
+          : underweight
           ? [
             'Book a vet check before increasing food. Weight loss you did not plan for needs a cause.',
             'Do not add high-fat extras to push weight up; ask the vet for a target and a food.',
             'Keep weighing weekly.',
           ]
+          : a.bodyCondition >= 7 || food.status !== 'ok'
+            ? [
+              // The estimate is already the lower one here, so no further cut without a vet.
+              'If the weight has not moved, ask your vet before you change the food again. They can set a target weight and a safe amount.',
+              'Write down everything your dog eats for a week, treats included. Extras are the usual reason.',
+              'Keep weighing weekly.',
+            ]
           : overweight
             ? [
               'If the weight has not moved, reduce each meal by about 10% and keep everything else the same.',
@@ -202,7 +222,7 @@ function breathing(a: QuizAnswers): FocusProgram {
   return {
     id: 'breathing',
     title: '4-week breathing & heat log',
-    goal: 'Turn "he snores a lot" into a clear record your vet can use to judge whether an airway assessment or surgery makes sense.',
+    goal: 'Turn what you see and hear at home into a clear record your vet can use to judge whether an airway assessment or surgery makes sense.',
     track: 'Three nights a week, count breaths per minute while your dog is asleep and calm. Write the number down.',
     weeks: [
       {
@@ -216,8 +236,9 @@ function breathing(a: QuizAnswers): FocusProgram {
       },
       {
         week: 2,
-        title: 'Remove airway pressure',
+        title: 'Remove airway pressure and heat',
         actions: [
+          heatRuleText(heatRule(a)),
           'Harness only. No collar on walks.',
           hot
             ? 'You live somewhere hot: walk before the day heats up and after sunset, and keep walks short.'

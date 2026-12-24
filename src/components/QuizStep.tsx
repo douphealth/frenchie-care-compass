@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Slider } from '@/components/ui/slider';
 import {
   Check, Info, Baby, Dog, HeartPulse, ShieldAlert, Move, Utensils, Wind, Heart,
   Feather, Scale, TrendingUp, Sofa, Footprints, Zap, Building, Home, Sun, Snowflake,
@@ -22,22 +21,10 @@ type Props = {
   type: 'single' | 'multi';
   selected: string | string[];
   onSelect: (value: string | string[]) => void;
-  hasSlider?: boolean;
-  sliderLabel?: string;
-  sliderMin?: number;
-  sliderMax?: number;
-  sliderValue?: number;
-  onSliderChange?: (v: number) => void;
-};
-
-const bodyConditionLabels: Record<number, string> = {
-  1: 'Emaciated', 2: 'Very Thin', 3: 'Thin', 4: 'Slightly Lean',
-  5: 'Ideal', 6: 'Slightly Heavy', 7: 'Heavy', 8: 'Obese', 9: 'Severely Obese',
 };
 
 const QuizStep = ({
   question, subtitle, options, type, selected, onSelect,
-  hasSlider, sliderLabel, sliderMin = 1, sliderMax = 9, sliderValue = 5, onSliderChange,
 }: Props) => {
   const handleClick = (value: string) => {
     if (type === 'single') {
@@ -76,6 +63,7 @@ const QuizStep = ({
               whileHover={{ scale: 1.02, y: -1 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => handleClick(opt.value)}
+              aria-pressed={active}
               className={cn(
                 'relative flex items-center gap-4 p-4 md:p-5 rounded-2xl border-2 text-left transition-all duration-200',
                 'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
@@ -113,32 +101,6 @@ const QuizStep = ({
         })}
       </div>
 
-      {hasSlider && (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.3 }}
-          className="glass-card rounded-2xl p-5 space-y-4"
-        >
-          <label className="text-sm font-bold text-foreground">{sliderLabel}</label>
-          <Slider
-            min={sliderMin}
-            max={sliderMax}
-            step={1}
-            value={[sliderValue]}
-            onValueChange={([v]) => onSliderChange?.(v)}
-            thumbLabel={sliderLabel}
-            className="py-2"
-          />
-          <div className="flex justify-between items-center text-xs text-muted-foreground">
-            <span>Too Thin</span>
-            <span className="font-bold text-foreground text-sm px-3 py-1 rounded-full bg-primary/10">
-              {sliderValue} — {bodyConditionLabels[sliderValue] || ''}
-            </span>
-            <span>Overweight</span>
-          </div>
-        </motion.div>
-      )}
     </div>
   );
 };

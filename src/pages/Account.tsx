@@ -77,8 +77,8 @@ const Account = () => {
             <p className="text-sm text-foreground">Signed in as <strong>{session.email}</strong></p>
             <p className="text-sm text-muted-foreground">
               {session.premium
-                ? 'A paid Care Vault is linked to this email. Open your plan to see it.'
-                : 'No paid vault is linked to this email yet. The vault is a one-time purchase, not a subscription.'}
+                ? <a className="font-bold underline text-foreground" href={`/payment-success?session_id=${encodeURIComponent(session.sessionId || '')}&via=email`}>Open my Care Vault</a>
+                : <>No confirmed Care Vault on this login yet. Bought it? <a className="font-bold underline text-foreground" href="/payment-success?restore=1">Email me my access link</a>, then open that link in this browser.</>}
             </p>
             <Button type="button" onClick={logout} disabled={busy} variant="outline" className="w-full h-11 rounded-xl font-bold">
               Log out

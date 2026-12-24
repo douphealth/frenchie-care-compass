@@ -85,11 +85,16 @@ function passwordError(password, email) {
 
 function parseCookies(request) {
   const out = {};
-  const raw = request.headers.get('cookie') || '';
-  raw.split(';').forEach((part) => {
-    const i = part.indexOf('=');
+  const raw = request.headers.get("cookie") || "";
+  raw.split(";").forEach((part) => {
+    const i = part.indexOf("=");
     if (i === -1) return;
-    out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    const value = part.slice(i + 1).trim();
+    try {
+      out[part.slice(0, i).trim()] = decodeURIComponent(value);
+    } catch {
+      out[part.slice(0, i).trim()] = value;
+    }
   });
   return out;
 }
@@ -124,17 +129,40 @@ export async function readAuthSession(request, env) {
   if (!raw) return null;
   try {
     const record = JSON.parse(raw);
-    if (!record?.email || (record.exp && record.exp < Date.now())) return null;
+    if (!record?.email || record.exp && record.exp < Date.now()) return null;
+    // A password reset ends every login that is older than the new password.
+    const user = await readUser(env, record.email);
+    if (!user) return null;
+    if (record.exp && record.exp - SESSION_TTL_S * 1e3 < Date.parse(user.createdAt || 0)) return null;
     return record;
   } catch {
     return null;
   }
 }
 
-async function entitlementFor(env, email) {
+export async function entitlementFor(env, email) {
+  // An account shows a purchase only after its owner has proved the inbox (reset link or access link).
+  // Without this, anyone could sign up with a buyer's email address and open the paid Vault.
+  const user = await readUser(env, email);
+  if (user?.verified !== true) return null;
   const raw = await env.CAREPLAN_KV.get(`entitlement:email:${email}`);
   if (!raw) return null;
-  try { return JSON.parse(raw); } catch { return null; }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+/** The logged-in person holds a paid access link for the same email, so the account is theirs. */
+export async function confirmAccountEmail(request, env, email) {
+  try {
+    const session = email ? await readAuthSession(request, env) : null;
+    if (session?.email !== email) return;
+    const user = await readUser(env, email);
+    if (user && user.verified !== true) await env.CAREPLAN_KV.put(`user:${email}`, JSON.stringify({ ...user, verified: true }));
+  } catch (error) {
+    console.error("confirm account", error.message);
+  }
 }
 
 function escapeHtml(value) {
@@ -274,7 +302,7 @@ export async function routeAuth(request, env, pathname, json) {
     if (problem) return json(request, { error: problem }, 400);
     const salt = bytesToB64(randomBytes(16));
     const hash = await hashPassword(body.password, salt);
-    await env.CAREPLAN_KV.put(`user:${record.email}`, JSON.stringify({ salt, hash, createdAt: new Date().toISOString() }));
+    await env.CAREPLAN_KV.put(`user:${record.email}`, JSON.stringify({ salt, hash, verified: true, createdAt: new Date().toISOString() }));
     await env.CAREPLAN_KV.delete(key);
     return startSession(request, env, json, record.email);
   }

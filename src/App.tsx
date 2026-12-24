@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import EmergencyNow from "@/components/EmergencyNow";
 
 const Index = React.lazy(() => import("./pages/Index.tsx"));
 const PaymentSuccess = React.lazy(() => import("./pages/PaymentSuccess.tsx"));
@@ -30,6 +31,7 @@ const App = () => (
         <a href="#root" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
           Skip to content
         </a>
+        <EmergencyNow />
         <Suspense fallback={<LoadingFallback />}>
           <Routes>
             <Route path="/" element={<Index />} />

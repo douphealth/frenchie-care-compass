@@ -1,4 +1,5 @@
 import { QuizAnswers } from './quizData';
+import { parseDogDetails } from './dogDetails';
 
 const LIFE_STAGES = ['puppy', 'adult', 'senior'] as const;
 const WEIGHTS = ['under20', '20-28', 'over28'] as const;
@@ -45,5 +46,6 @@ export function parseQuizAnswers(input: unknown): QuizAnswers | null {
     activityLevel: activityLevel as string,
     bodyCondition,
     environment: [...new Set(environment as string[])],
+    ...parseDogDetails(raw),
   };
 }

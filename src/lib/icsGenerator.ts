@@ -1,4 +1,5 @@
 import { QuizAnswers } from './quizData';
+import { heatRule, heatRuleText } from './heat';
 
 /** Builds a valid VCALENDAR string with recurring care tasks. */
 
@@ -15,6 +16,11 @@ function fmtDate(d: Date): string {
     pad(d.getUTCMinutes()) +
     '00Z'
   );
+}
+
+/** Commas, semicolons and backslashes have a meaning in calendar files, so they are escaped. */
+function icsText(s: string): string {
+  return s.replace(/([\\,;])/g, '\\$1').replace(/\n/g, '\\n');
 }
 
 type Task = {
@@ -58,7 +64,7 @@ export function buildTasks(answers: QuizAnswers): Task[] {
     {
       uid: 'ffab-vetcheck',
       summary: '🩺 Monthly home health check',
-      description: 'Eyes, gums, weight, coat, breathing — log any changes.',
+      description: 'Eyes, gums, weight, coat, breathing. Write down any changes.',
       rrule: 'FREQ=MONTHLY;BYMONTHDAY=1',
       hourLocal: 9,
     },
@@ -66,11 +72,12 @@ export function buildTasks(answers: QuizAnswers): Task[] {
 
   const isPuppy = answers.lifeStage === 'puppy';
   const hot = answers.environment?.includes('hot');
-  if (isPuppy || hot) {
+  const rule = heatRule(answers);
+  if (isPuppy || hot || rule.strict) {
     tasks.push({
       uid: 'ffab-heat',
       summary: '☀️ Heat-stroke awareness alert',
-      description: 'Above 80°F: indoor play only. Carry water, watch for excessive panting or blue gums.',
+      description: `${heatRuleText(rule)} Carry water. Blue, grey or purple gums: emergency vet now.`,
       rrule: 'FREQ=WEEKLY;BYDAY=MO,FR;UNTIL=' + buildSeasonalUntil(),
       hourLocal: 7,
     });
@@ -107,8 +114,8 @@ export function buildIcs(answers: QuizAnswers): string {
       `DTSTAMP:${fmtDate(now)}`,
       `DTSTART:${fmtDate(dt)}`,
       `DTEND:${fmtDate(dtEnd)}`,
-      `SUMMARY:${t.summary}`,
-      `DESCRIPTION:${t.description}`,
+      `SUMMARY:${icsText(t.summary)}`,
+      `DESCRIPTION:${icsText(t.description)}`,
       `RRULE:${t.rrule}`,
       'END:VEVENT',
     );

@@ -85,20 +85,20 @@ const ExitIntentPopup = ({ onStartQuiz }: Props) => {
                 Your free plan is still here
               </h2>
               <p className="text-sm text-primary-foreground/80 mt-1">
-                It takes about a minute, and it stays free
+                It takes under 2 minutes, and it stays free
               </p>
             </div>
 
             {/* Body */}
             <div className="px-6 py-6 space-y-4">
               <p className="text-sm text-foreground/80 text-center leading-relaxed">
-                Get your <span className="font-bold text-foreground">free personalized care plan</span> in just 60 seconds — 
-                covering feeding, grooming, exercise & health tailored to your French Bulldog.
+                Get your <span className="font-bold text-foreground">free personalized care plan</span> in under 2 minutes. It covers
+                feeding, grooming, exercise and health for your French Bulldog.
               </p>
 
               <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">✅ 100% Free</span>
-                <span className="flex items-center gap-1">⚡ 60 Seconds</span>
+                <span className="flex items-center gap-1">✅ Free</span>
+                <span className="flex items-center gap-1">⚡ Under 2 minutes</span>
                 <span className="flex items-center gap-1">🐾 Breed-specific</span>
               </div>
 

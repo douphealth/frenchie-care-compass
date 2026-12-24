@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generatePlan } from '@/lib/planGenerator';
-import { buildMER } from '@/lib/clinical';
+import { dailyFood } from '@/lib/feeding';
 import { buildPremiumModules } from '@/lib/premiumContent';
 import { parseQuizAnswers } from '@/lib/quizValidation';
 import { QuizAnswers } from '@/lib/quizData';
@@ -18,7 +18,7 @@ describe('plan generation', () => {
   it('uses the same energy estimate as the on-screen calculator', () => {
     const plan = generatePlan(answers);
     const feeding = plan.find((section) => section.title.includes('Feeding'));
-    expect(feeding?.items.join(' ')).toContain(String(buildMER(answers).kcalPerDay));
+    expect(feeding?.items.join(' ')).toContain(`about ${(dailyFood(answers) as { kcal: number }).kcal} kcal a day`);
   });
 
   it('does not hand out supplement milligram doses', () => {
