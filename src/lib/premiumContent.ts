@@ -34,10 +34,10 @@ export function buildPremiumModules(answers: QuizAnswers): PremiumModule[] {
       id: 'seasonal',
       title: 'Seasonal care calendar',
       items: [
-        'Spring: book the wellness visit, restart parasite prevention if your vet recommends it, and watch for itching.',
+        'Spring: book the wellness visit and watch for itching. Heartworm prevention goes on all 12 months of the year.',
         hot
           ? 'Summer: this profile includes a hot climate. Keep outings short, carry water, and skip strenuous play in the heat.'
-          : 'Summer: French Bulldogs overheat easily. Walk early or late, carry water, and test pavement with your hand.',
+          : 'Summer: French Bulldogs overheat easily. Walk early or late, carry water, and test pavement with your palm for 7 seconds.',
         heatRuleText(rule),
         'Fall: recheck weight if activity drops, and keep a dental note for your next vet visit.',
         cold

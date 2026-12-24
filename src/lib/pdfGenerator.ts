@@ -6,6 +6,7 @@ import { heatRule, heatRuleText } from './heat';
 import { formatWeight } from './dogDetails';
 import { buildEmergencyGuides } from './emergencyGuides';
 import { EMERGENCY_NOW } from './offerConfig';
+import { BASED_ON, BASED_ON_INTRO, OWN_CHOICES } from './sources';
 import { includedPremiumPages, PdfTier } from './pdfOutline';
 import type { FocusProgram } from './focusProgram';
 import frenchieHeroUrl from '@/assets/frenchie-hero.png';
@@ -509,7 +510,7 @@ export async function generatePDF(
   doc.setFontSize(7);
   doc.setTextColor(...C.textMuted);
   doc.setFont('helvetica', 'italic');
-  doc.text('This plan provides general guidance. Always consult your veterinarian for medical decisions.', pw / 2, 268, { align: 'center' });
+  doc.text('This plan provides general guidance. No veterinarian has reviewed it. Always consult yours for medical decisions.', pw / 2, 268, { align: 'center' });
 
   addFooter();
 
@@ -614,7 +615,7 @@ export async function generatePDF(
   doc.setTextColor(...C.textMuted);
   doc.setFont('helvetica', 'italic');
   const disclaimer = doc.splitTextToSize(
-    "DISCLAIMER: This care plan is for informational purposes only and does not replace professional veterinary advice. Always consult your veterinarian before making changes to your French Bulldog's diet, exercise, or health regimen.",
+    "DISCLAIMER: This care plan is for informational purposes only, has not been reviewed by a veterinarian and does not replace professional veterinary advice. Always consult your veterinarian before making changes to your French Bulldog's diet, exercise, or health regimen.",
     contentW - 12
   );
   doc.text(disclaimer, mx + 6, y + 6);
@@ -770,20 +771,20 @@ export async function generatePDF(
   doc.setFontSize(11);
   doc.setTextColor(...C.brown);
   doc.setFont('helvetica', 'bold');
-  doc.text('Macronutrient Targets', mx, y + 4);
+  doc.text('What a Complete Food Contains', mx, y + 4);
   y += 10;
 
-  const proteinTarget = answers.lifeStage === 'puppy' ? '22-28%' : answers.lifeStage === 'senior' ? '18-22%' : '22-26%';
-  const fatTarget = answers.lifeStage === 'puppy' ? '10-15%' : answers.lifeStage === 'senior' ? '8-12%' : '10-15%';
-  const fiberTarget = '3-5%';
+  // The least protein in a complete food (AAFCO, from the Merck Veterinary Manual), counted without water.
+    const leastProtein = answers.lifeStage === 'puppy' ? '22.5% or more' : '18% or more';
+  const seeLabel = 'See the label';
 
   drawTable(
-    ['Nutrient', 'Target %', 'Why It Matters', 'Food Sources'],
+    ['Nutrient', 'In dry matter', 'Why It Matters', 'Food Sources'],
     [
-      ['Protein', proteinTarget, 'Muscle maintenance & repair', 'Chicken, salmon, turkey, beef'],
-      ['Fat', fatTarget, 'Energy, coat health, brain function', 'Fish oil, chicken fat, flaxseed'],
-      ['Fiber', fiberTarget, 'Digestive regularity', 'Sweet potato, pumpkin, oats'],
-      ['Omega-3', '0.5-1%', 'Anti-inflammatory, skin & coat', 'Salmon oil, sardines, algae'],
+      ['Protein', leastProtein, 'Muscle maintenance & repair', 'Chicken, salmon, turkey, beef'],
+      ['Fat', seeLabel, 'Energy, coat health, brain function', 'Fish oil, chicken fat, flaxseed'],
+      ['Fiber', seeLabel, 'Digestive regularity', 'Sweet potato, pumpkin, oats'],
+      ['Omega-3', 'Ask your vet', 'Skin and coat', 'Oily fish, algae'],
     ],
     [24, 22, 46, contentW - 92 > 40 ? contentW - 92 : 40],
     C.emerald
@@ -835,15 +836,15 @@ export async function generatePDF(
   doc.setFontSize(9);
   doc.setTextColor(...C.rose);
   doc.setFont('helvetica', 'bold');
-  doc.text('FOODS TO AVOID -- TOXIC TO FRENCH BULLDOGS', mx + 8, y + 7);
+  doc.text('FOODS TO AVOID -- TOXIC OR DANGEROUS FOR DOGS', mx + 8, y + 7);
 
   doc.setFontSize(7.5);
   doc.setTextColor(...C.text);
   doc.setFont('helvetica', 'normal');
   const toxicFoods = [
-    'Chocolate (theobromine toxicity)  |  Grapes & Raisins (kidney failure)  |  Onions & Garlic (hemolytic anemia)',
-    'Xylitol / artificial sweeteners  |  Macadamia nuts  |  Cooked bones (splintering risk)',
-    'Avocado pit, skin, and leaves  |  Alcohol  |  Caffeine  |  Raw yeast dough',
+    'Chocolate (theobromine toxicity)  |  Grapes & Raisins (kidney damage)  |  Onions, Garlic, Chives (anemia)',
+    'Xylitol, also called birch sugar  |  Macadamia nuts  |  Bones, raw or cooked (injury, blockage)',
+    'Avocado  |  Alcohol  |  Coffee and caffeine  |  Raw yeast dough  |  Very salty food',
   ];
   toxicFoods.forEach((line, i) => {
     doc.text(line, mx + 8, y + 14 + i * 6);
@@ -873,7 +874,7 @@ export async function generatePDF(
         'Clean nose fold / rope area',
         'Wipe under-eye area (tear stains)',
         'Check ears for redness, odor, or discharge',
-        'Quick teeth/gum visual check',
+        'Brush teeth with dog toothpaste, look at the gums',
         'Inspect paw pads for cuts or irritation',
       ],
     },
@@ -884,9 +885,9 @@ export async function generatePDF(
       items: [
         'Full body massage & skin inspection',
         'Brush coat 2-3x with rubber curry brush',
-        'Clean ears with vet-approved ear solution',
+        'Clean ears only if you see dirt, with a dog ear cleaner',
         'Check between toes for yeast/redness',
-        'Brush teeth with enzymatic dog toothpaste (3-4x/week)',
+        'Look for broken teeth, red gums or bad breath',
         'Inspect tail pocket and clean if needed',
       ],
     },
@@ -975,7 +976,7 @@ export async function generatePDF(
       color: C.emerald,
       bg: C.emeraldBg,
       items: [
-        'Begin flea/tick prevention',
+        'Heartworm prevention goes on all year',
         'Schedule annual vet checkup',
         'Update vaccinations',
         'Allergy season: follow your vet plan if you have one',
@@ -995,7 +996,7 @@ export async function generatePDF(
         'Watch for heatstroke signs (heavy panting, drool)',
         `No exercise from ${heatRule(answers).noExerciseFromF}F, toilet breaks only`,
         'Increase wrinkle cleaning (moisture/sweat)',
-        'Test pavement temp before walks (5-sec hand test)',
+        'Test pavement temp before walks (7-sec hand test)',
       ],
     },
     {
@@ -1100,10 +1101,10 @@ export async function generatePDF(
   const vetSchedule = answers.lifeStage === 'puppy'
     ? [
         ['8 Weeks', 'DHPP #1, deworming, fecal test', 'Weight, growth rate, conformation'],
-        ['12 Weeks', 'DHPP #2, bordetella, deworming', 'Socialization review, bite check'],
-        ['16 Weeks', 'DHPP #3, rabies vaccine', 'Ask vet to check breathing'],
+        ['12 Weeks', 'DHPP #2, leptospirosis #1, deworming', 'Socialization review, bite check'],
+        ['16 Weeks', 'DHPP #3, leptospirosis #2, rabies', 'Ask vet to check breathing'],
         ['6 Months', 'Spay/neuter consult, bloodwork', 'Dental check, growth plate review'],
-        ['12 Months', 'Full wellness exam, titers', 'Adult diet transition plan'],
+        ['12 Months', 'Full wellness exam, boosters', 'Adult diet transition plan'],
       ]
     : answers.lifeStage === 'senior'
     ? [
@@ -1114,10 +1115,10 @@ export async function generatePDF(
         ['As needed', 'Lump/bump biopsy', 'Any new growth should be checked'],
       ]
     : [
-        ['Every 6 months', 'Wellness exam + weight check', 'Body condition score assessment'],
+        ['Every year', 'Wellness exam + weight check', 'Body condition score assessment'],
         ['Annual', 'Vaccine check: boosters if due', 'Discuss any behavior changes'],
         ['Annual', 'Dental exam (cleaning if needed)', 'Full oral health assessment'],
-        ['Annual', 'Full bloodwork panel', 'Baseline for future comparison'],
+        ['If advised', 'Blood tests', 'Baseline for future comparison'],
         ['As needed', 'Skin/allergy consultation', 'If chronic scratching, hot spots, etc.'],
       ];
 
@@ -1228,7 +1229,7 @@ export async function generatePDF(
         'Clean facial wrinkles & nose fold',
         `Walks as in your exercise plan. No exercise from ${heatRule(answers).noExerciseFromF}F`,
         'Check ears for redness or odor',
-        'Brief teeth/gum inspection',
+        'Brush teeth, look at the gums',
       ],
     },
     {
@@ -1238,7 +1239,7 @@ export async function generatePDF(
       items: [
         'Full body inspection (lumps, irritation)',
         'Brush coat (2-3x per week)',
-        'Clean ears with vet-approved solution',
+        'Look in the ears, clean them only if dirty',
         'Trim nails if needed',
         'Wash food & water bowls thoroughly',
         'Rotate toys & enrichment activities',
@@ -1290,11 +1291,11 @@ export async function generatePDF(
 
   const emergencies = [
     { title: 'Heatstroke', signs: 'Heavy panting, drooling, vomiting, wobbly gait', action: 'Cool first: shade or AC, cool water over the whole body, plus a fan. Keep water away from the nose and mouth. Then go to an emergency vet now.' },
-    { title: 'Choking / Breathing Crisis', signs: 'Blue, grey or purple tongue or gums, gagging, pawing at mouth', action: 'Go to an emergency vet immediately and call on the way. Remove an object only if you can see it and reach it easily.' },
+    { title: 'Choking / Breathing Crisis', signs: 'Blue, grey or purple tongue or gums, gagging, pawing at mouth', action: 'Go to an emergency vet immediately and call on the way. Do not put your fingers in the mouth. For an object, thump between the shoulder blades.' },
     { title: 'Allergic Reaction', signs: 'Swollen face/eyes, hives, difficulty breathing', action: 'Swollen face or trouble breathing: emergency vet now. Hives only: call your vet today. Do not give human medication unless a veterinarian tells you the product and dose.' },
     { title: 'Seizure', signs: 'Uncontrolled shaking, loss of consciousness, drooling', action: 'Do NOT restrain. Clear area of hazards. Time the seizure. Emergency if it lasts over 3 min or there is more than one in 24 hours. Otherwise call the vet today.' },
     { title: 'Poisoning', signs: 'Vomiting, diarrhea, lethargy, tremors', action: 'Note what was ingested. Call ASPCA Poison Control: (888) 426-4435. Do NOT induce vomiting unless directed.' },
-    { title: 'IVDD / Back Injury', signs: 'Yelping when touched, reluctance to move, dragging legs', action: 'Restrict movement immediately. Carry (do not let walk). Emergency vet -- possible spinal emergency.' },
+    { title: 'IVDD / Back Injury', signs: 'Yelping when touched, reluctance to move, dragging legs', action: 'Keep the back still. Carry on a flat board or folded blanket, do not let your dog walk. Emergency vet now -- possible spinal emergency.' },
   ];
 
   emergencies.forEach((em) => {
@@ -1374,7 +1375,7 @@ export async function generatePDF(
       'Difficult breathing, blue, grey or purple gums, or collapse: emergency vet now.',
       'Heat distress: cool water over the body plus a fan, starting now. Then emergency vet.',
       'Possible poison: call ASPCA Animal Poison Control (888) 426-4435. Do not induce vomiting unless they say so.',
-      'Cannot walk or cries when lifted: limit movement and see an emergency vet.',
+      'Cannot walk or cries when lifted: keep the back still, use a flat board, emergency vet now.',
       'Do not give human medication unless a veterinarian gives the product and the dose.',
     ];
     fridgeLines.forEach((line) => {
@@ -1435,6 +1436,29 @@ export async function generatePDF(
     doc.link(mx, y, contentW, 24, { url: fullResUrl });
 
     y += 28;
+  });
+
+  // The same words as on the results page. See sources.ts.
+  doc.addPage();
+  newPageBg();
+  y = 20;
+  drawPageTitle('What This Is Based On');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...C.text);
+  [BASED_ON_INTRO, OWN_CHOICES].forEach((text) => {
+    const lines = doc.splitTextToSize(text, contentW) as string[];
+    doc.text(lines, mx, y + 2);
+    y += lines.length * 4.2 + 3;
+  });
+  y += 1;
+  doc.setFontSize(7.5);
+  BASED_ON.forEach((s) => {
+    const lines = doc.splitTextToSize(`-  ${s.label}: ${s.use}.`, contentW - 2) as string[];
+    ensureSpace(lines.length * 3.6 + 1);
+    doc.text(lines, mx, y + 2);
+    doc.link(mx, y - 1, contentW, lines.length * 3.6, { url: s.url });
+    y += lines.length * 3.6 + 1.6;
   });
 
   // Lifetime updates badge

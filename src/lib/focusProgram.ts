@@ -47,11 +47,11 @@ function skin(a: QuizAnswers): FocusProgram {
         week: 3,
         title: 'Bathing and ears',
         actions: [
-          'Bathe with a gentle dog shampoo no more than every 2-3 weeks, unless your vet prescribed a medicated one. Rinse twice as long as you lather.',
+          'Bathe about once a week with a mild dog shampoo and lukewarm water, or as your vet prescribed. Rinse twice as long as you lather. Stop if the skin gets drier or redder.',
           'Check ears weekly: redness, a yeasty smell or brown discharge goes on the vet list.',
           a.environment.includes('hot')
             ? 'In hot weather, dry skin folds after every outing. Heat and humidity make fold infections more likely.'
-            : 'Use a humidifier or a lighter bathing schedule if the skin looks flaky in dry indoor heat.',
+            : 'If the skin looks flaky in dry indoor heat, use a humidifier and ask your vet about the baths.',
         ],
       },
       {
@@ -230,7 +230,7 @@ function breathing(a: QuizAnswers): FocusProgram {
         title: 'Record a baseline',
         actions: [
           'Film 30 seconds of breathing while asleep, and 30 seconds right after a short walk. Keep the videos.',
-          'Count sleeping breaths for one full minute (one rise and fall is one breath). Most healthy dogs at rest stay under about 30; bring your numbers to the vet either way.',
+          'Count sleeping breaths for one full minute (one rise and fall is one breath). Healthy adult dogs usually stay under 30 while asleep. If yours goes over 30 again and again, call your vet.',
           'Note how often your Frenchie snores, gags, or wakes up from sleep.',
         ],
       },
@@ -295,7 +295,7 @@ function wellness(a: QuizAnswers): FocusProgram {
         week: 2,
         title: 'Teeth',
         actions: [
-          'Start brushing with a dog toothpaste (never human toothpaste). Build up from 10 seconds to daily.',
+          'Start brushing with a dog toothpaste (never human toothpaste). Build up from 10 seconds to every day.',
           'Lift the lips and look for red gum lines, broken teeth or bad breath.',
           'Add dental findings to the vet list.',
         ],

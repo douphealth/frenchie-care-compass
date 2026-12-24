@@ -12,9 +12,9 @@ export function buildEmergencyGuides(answers: QuizAnswers): PremiumModule[] {
       urgent: true,
       items: [
         'Struggling to breathe, a blue, grey or purple tongue or gums, or collapse: go to an emergency vet now.',
-        'Heat distress (nonstop panting, vomiting, weakness): cool first, travel second. Move to shade or a cool room, pour cool water over the body and keep air moving with a fan or car air conditioning. Keep water away from the nose and mouth. Then go straight to an emergency vet and call ahead. Do not wait for colder water: any water cooler than the dog helps.',
-        `Possible poisoning: note what was eaten and call ASPCA Animal Poison Control ${ASPCA_POISON} or a vet. Do not induce vomiting unless they tell you to.`,
-        'Sudden inability to walk, or crying when picked up: limit movement and see an emergency vet. Do not give human pain medicine.',
+        'Heat distress (nonstop panting, vomiting, weakness): cool first, travel second. Move to shade or a cool room, pour cool water over the body and keep air moving with a fan or car air conditioning. Keep water away from the nose and mouth. Then go straight to an emergency vet, call ahead and keep cooling on the way. Do not wait for colder water: any water cooler than the dog helps.',
+        `Possible poisoning: note what was eaten and call ASPCA Animal Poison Control ${ASPCA_POISON} (day and night, there is a fee) or a vet. Do not induce vomiting unless they tell you to.`,
+        'Sudden inability to walk, wobbly back legs, or crying when picked up: keep the back still, carry your dog on a flat board or a folded blanket, and go to an emergency vet. Do not give human pain medicine.',
         'Do not give human medications, including diphenhydramine, unless a veterinarian tells you the product and the dose for this dog.',
       ],
     },
@@ -23,7 +23,7 @@ export function buildEmergencyGuides(answers: QuizAnswers): PremiumModule[] {
       title: 'When to call the vet',
       items: [
         answers.lifeStage === 'puppy'
-          ? 'Puppies: call for vomiting that lasts more than a few hours, refusing food, or a red lump at the eye (possible cherry eye).'
+          ? 'Puppies: call the same day for vomiting, diarrhea, weakness or refusing food. Also call about a red lump at the eye (possible cherry eye).'
           : answers.lifeStage === 'senior'
             ? 'Seniors: call sooner for coughing, new lumps, confusion, or a change in thirst or weight.'
             : 'Adults: call for appetite loss beyond a day, repeated vomiting, or a new limp.',

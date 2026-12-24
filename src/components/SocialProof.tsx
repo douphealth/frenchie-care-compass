@@ -9,7 +9,9 @@ const SocialProof = () => (
     </h3>
     <p className="text-xs leading-relaxed text-muted-foreground">
       Suggestions are built from your quiz answers for general education. They are not a diagnosis,
-      a prescription, or proof that a product will help your dog. Review feeding and health changes with your veterinarian.
+      a prescription, or proof that a product will help your dog. The health advice is based on published veterinary
+      guidelines and studies, named at the end of your plan. No veterinarian has reviewed this app, so review feeding
+      and health changes with yours.
     </p>
     <a
       href="https://frenchyfab.com/editorial-policy/"

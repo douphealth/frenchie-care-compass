@@ -25,7 +25,8 @@ function walkMinutes(stage: string, activity: string): { min: number; max: numbe
   return { min: 20, max: 25 };
 }
 
-const proteinPct = (stage: string) => stage === 'puppy' ? '22–28%' : stage === 'senior' ? '18–22%' : '22–26%';
+/** The least protein in a complete food (AAFCO, from the Merck Veterinary Manual), counted without the water in the food. */
+const leastProtein = (stage: string) => stage === 'puppy' ? '22.5%' : '18%';
 
 /* ─── main generator ───────────────────────────────── */
 
@@ -50,11 +51,11 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   if (food.status === 'ok') {
     feeding.items.push(`Measure the day's food once and split it into ${food.meals} equal meals, about ${food.kcalPerMeal} kcal each. ${food.reason}`);
   }
-  feeding.items.push(`Look for food with ${proteinPct(lifeStage)} protein, named meat as the first ingredient.`);
+  feeding.items.push(`Look for "complete and balanced" for ${lifeStage === 'puppy' ? 'growth' : 'adult dogs'} on the label. Such a food has at least ${leastProtein(lifeStage)} protein, counted without the water in it.`);
 
   if (lifeStage === 'puppy') {
-    feeding.items.push('Use a complete food labelled for growth, and compare any number here with the feeding table on the bag for the age and weight your puppy is now.');
-    feeding.items.push('Transition to adult food gradually at 10–12 months.');
+    feeding.items.push('Compare any number here with the feeding table on the bag for the age and weight your puppy is now.');
+    feeding.items.push('Stay on puppy food until your vet says growth is finished, in most dogs at about 12 months. Then change over slowly, over about a week.');
     feeding.items.push('Measure every meal instead of leaving food out all day.');
   } else if (lifeStage === 'senior') {
     feeding.items.push('Ask your vet whether a senior or joint-support food suits your dog.');
@@ -62,7 +63,7 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
     feeding.items.push('Warming food slightly can help a fussy eater. If appetite has been down for more than a day, call your vet.');
   } else {
     feeding.items.push('Feed at the same times every day.');
-    feeding.items.push('Avoid grain-free diets unless specifically recommended by your vet (linked to DCM).');
+    feeding.items.push('Ask your vet before choosing a grain-free food. The FDA has looked into reports of heart disease (DCM) in dogs, many on such foods. A cause has not been proven.');
   }
 
   if (bodyCondition >= 7 && lifeStage !== 'puppy') {
@@ -99,8 +100,8 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
 
   if (concern === 'skin') {
     grooming.items.push('Use a gentle dog shampoo without perfume, or the one your vet prescribed.');
-    grooming.items.push('Bathe no more than every 2 to 3 weeks unless your vet says otherwise. Too many baths dry the skin.');
-    grooming.items.push('After baths, apply a vet-approved leave-in conditioner for dry skin.');
+    grooming.items.push('Ask your vet how often to bathe. For itchy, allergic skin, guidelines advise a bath about once a week with a mild shampoo and lukewarm water. Stop if the skin gets drier or redder.');
+    grooming.items.push('If the skin is dry, ask your vet about a leave-in conditioner.');
     grooming.items.push('Check between toes and inside ears weekly for redness or yeast smell.');
     grooming.items.push('Use unscented, alcohol-free wipes for wrinkle cleaning.');
   } else {
@@ -109,7 +110,7 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   }
 
   grooming.items.push('Trim nails every 2 to 3 weeks. If you hear them click on the floor, they are too long.');
-  grooming.items.push('Brush teeth 3 to 4 times per week with enzymatic dog toothpaste.');
+  grooming.items.push('Brush teeth every day with dog toothpaste. Every other day still helps. Once a week does much less.');
 
   if (environment.includes('hot')) {
     grooming.items.push('Rinse paws after outdoor time to remove allergens and hot pavement residue.');
@@ -129,9 +130,9 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   };
 
   if (lifeStage === 'puppy') {
-    exercise.items.push(`Rule of thumb: 5 minutes of exercise per month of age, twice daily.`);
+    exercise.items.push('Several short walks and play times a day, at your puppy\'s pace, with rest whenever it wants. No study supports a fixed number of minutes per month of age.');
     exercise.items.push('Focus on play sessions and socialization over structured walks.');
-    exercise.items.push('Avoid repetitive jumping until growth plates close (around 12 to 14 months).');
+    exercise.items.push('Limit jumping, twisting and skidding until your puppy is fully grown, in most dogs at about 12 months.');
   } else if (lifeStage === 'senior') {
     exercise.items.push(`Two gentle ${walk.min} to ${walk.max} minute walks per day at your Frenchie's pace.`);
     exercise.items.push('Substitute one walk with mental enrichment (puzzle toys, snuffle mats).');
@@ -158,8 +159,8 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   }
 
   if (environment.includes('hot')) {
-    exercise.items.push('Carry fresh water on every walk. Offer every 10 minutes.');
-    exercise.items.push('Test the pavement with your hand. If you cannot keep it there for 5 seconds, it is too hot for paws.');
+    exercise.items.push('Carry fresh water on every walk and offer it often.');
+    exercise.items.push('Test the pavement with your hand. If you cannot keep your palm there for 7 seconds, it is too hot for paws.');
     exercise.items.push('A cooling vest can help on a short outing. It does not change the heat rule above.');
   }
 
@@ -182,20 +183,24 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
     items: [],
   };
 
-  health.items.push('Ask your vet how often to book checkups. Every 6 months is common for this breed.');
+  health.items.push(lifeStage === 'puppy'
+    ? 'Book vet visits every 3 to 4 weeks until your puppy is 4 months old.'
+    : lifeStage === 'senior'
+      ? 'Book a full checkup at least twice a year.'
+      : 'Book a full checkup at least once a year, and sooner if anything changes.');
 
   if (lifeStage === 'puppy') {
-    health.items.push('Complete full vaccination series (DHPP, rabies, bordetella).');
+    health.items.push('Finish the puppy vaccines, including distemper, parvovirus and rabies. Ask about leptospirosis too: specialists advise it for all dogs from 12 weeks. Bordetella depends on where your puppy meets other dogs.');
     health.items.push('Ask your vet when to spay or neuter. The right age depends on the dog.');
     health.items.push('Watch for cherry eye (a red bulge in the corner of the eye), which is common in Frenchie pups.');
     health.items.push('Ask your vet to check breathing at each puppy visit. Formal BOAS grading starts at 12 months.');
   } else if (lifeStage === 'senior') {
-    health.items.push('Annual bloodwork + urine panel to catch kidney/liver issues early.');
+    health.items.push('Ask your vet about blood and urine tests at these visits. They can show kidney or liver problems early.');
     health.items.push('Have teeth checked at every visit. If a cleaning under anesthesia is needed, ask how the clinic manages flat-faced dogs.');
     health.items.push('Monitor for cognitive dysfunction: disorientation, night waking, potty regression.');
     health.items.push('Check for new lumps and show any to your vet.');
   } else {
-    health.items.push('Keep vaccinations current. Rabies boosters are required by law; ask your vet whether titer tests make sense for the others.');
+    health.items.push('Keep vaccinations current. Leptospirosis needs a booster every year, others less often. Follow your local rabies law, and ask your vet whether titer tests make sense for the others.');
     health.items.push('Have a dental exam at least once a year, and ask whether a professional cleaning is needed.');
   }
 
@@ -207,7 +212,7 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   }
 
   if (concern === 'skin') {
-    health.items.push('Ask your vet about intradermal allergy testing or serum allergy panels.');
+    health.items.push('Skin and blood allergy tests help to plan treatment after a vet has found an allergy to pollen, dust or mites. They cannot show a food allergy. A supervised diet trial of about 8 weeks can.');
     health.items.push('Ask your veterinarian about omega-3s for skin support. This guide does not set a milligram dose.');
     health.items.push('If itching is severe, ask your vet about prescription treatment.');
     health.items.push('Redness between the toes is common. Ask your veterinarian before using an antiseptic soak.');
@@ -219,7 +224,7 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   }
 
   if (weight === 'over28' && bodyCondition >= 6) {
-    health.items.push(`At ${wt.label} and body score ${bodyCondition}/9, your Frenchie is at higher risk for IVDD (disc disease).`);
+    health.items.push(`French Bulldogs are prone to disc disease (IVDD). At ${wt.label} and body score ${bodyCondition}/9, losing weight takes load off the back. Wobbly or dragging back legs are an emergency.`);
     health.items.push('Avoid jumping on and off furniture. Use a ramp or pet stairs.');
   }
 
@@ -236,7 +241,7 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
   supplements.items.push('Ask your vet before starting a probiotic. Not every dog needs one.');
 
   if (lifeStage === 'senior') {
-    supplements.items.push('Ask your veterinarian whether a joint supplement is appropriate, and what dose they want for this dog.');
+    supplements.items.push('Ask your veterinarian before buying a joint supplement. A 2022 review of trials found no pain relief from glucosamine and chondroitin in dogs and cats, and better results with omega-3.');
     supplements.items.push('Ask your veterinarian about an omega-3 (EPA/DHA) dose for coat, skin, and joints. Do not copy a milligram amount from a general article.');
     supplements.items.push('Heart and liver supplements, including CoQ10 or SAMe, belong in a veterinary plan if your dog needs them.');
   } else if (lifeStage === 'puppy') {
@@ -284,10 +289,10 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
     }
 
     if (environment.includes('house')) {
-      env.items.push('Check fence gaps, and fence off pools. Most Frenchies cannot swim.');
+      env.items.push('Check fence gaps, and fence off pools. Do not count on a Frenchie being able to swim.');
       env.items.push('Provide shade and fresh water outdoors at all times.');
       if (lifeStage === 'puppy') {
-        env.items.push('Puppy-proof the yard: remove toxic plants (lilies, sago palm, azaleas).');
+        env.items.push('Puppy-proof the yard: remove toxic plants (sago palm, azaleas, lily of the valley).');
       }
     }
 
@@ -299,7 +304,7 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
 
     if (environment.includes('cold')) {
       env.items.push('Provide a warm, draft-free sleeping area with an elevated bed.');
-      env.items.push('Limit outdoor time to 15 to 20 minutes when it is below freezing.');
+      env.items.push('Go out only briefly when it is below freezing. No number of minutes is safe for every dog: go in when your dog shivers, lifts its paws or does not want to walk.');
       env.items.push('Consider dog booties to protect paws from salt and ice.');
     }
 
@@ -334,7 +339,7 @@ export function generatePlan(answers: QuizAnswers): PlanSection[] {
         'Rotate toys weekly to prevent boredom.',
         'Practice handling paws, ears and mouth, so vet visits are calmer.',
         lifeStage === 'puppy'
-          ? 'Socialize your puppy with 3+ new experiences per week before 16 weeks.'
+          ? 'The first three months matter most for socializing. Puppy classes can start at 7 to 8 weeks, at least 7 days after the first vaccines.'
           : 'Continue exposing your Frenchie to new environments to maintain confidence.',
         'Use puzzle toys daily. They tire the mind without heat or hard running.',
       ],
