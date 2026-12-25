@@ -12,6 +12,8 @@ import { retryPendingLead, trackRevenueEvent } from '@/lib/revenueBackend';
 import { loadProfile, saveProfile, clearProfile } from '@/lib/profileStore';
 import { parseQuizAnswers } from '@/lib/quizValidation';
 import { weightBucket } from '@/lib/dogDetails';
+import { answerLabel, applyLinkAnswer, hasLinkAnswer, isMulti, LinkAnswer, LinkQuestion, linkStepIndex, QUESTION_NAME, readLinkAnswer, withLifeStage, withoutLinkAnswer } from '@/lib/linkAnswer';
+import SavedPlanNotice from '@/components/results/SavedPlanNotice';
 import { toast } from '@/hooks/use-toast';
 
 type Screen = 'landing' | 'quiz' | 'loading' | 'results' | 'upsell';
@@ -20,6 +22,8 @@ const defaultAnswers: QuizAnswers = {
   lifeStage: '', weight: '', bodyCondition: 0, concern: '', activityLevel: '', environment: [],
 };
 
+const WEIGHT_STEP = quizSteps.findIndex((s) => s.id === 'weight');
+
 const Index = () => {
   const [screen, setScreen] = useState<Screen>('landing');
   const [step, setStep] = useState(0);
@@ -27,6 +31,23 @@ const Index = () => {
   const [plan, setPlan] = useState<PlanSection[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [weightOk, setWeightOk] = useState(true);
+  /** The quiz question an article's link has already answered. */
+  const [linked, setLinked] = useState<LinkQuestion | null>(null);
+  /** Where "Change" was tapped, so Next goes back there. */
+  const [returnTo, setReturnTo] = useState<number | null>(null);
+  /** A link whose answer differs from the plan this visitor saved earlier. */
+  const [linkOffer, setLinkOffer] = useState<LinkAnswer | null>(null);
+
+  /** Opens the quiz with the link's answer in place, past that question if it was next. */
+  const startFromLink = (link: LinkAnswer, current: QuizAnswers, at: number) => {
+    const next = applyLinkAnswer(current, link);
+    setAnswers(next);
+    setLinked(link.question);
+    // Another life stage clears the weight, so a half-finished quiz goes back to that question.
+    const from = next.weight ? at : Math.min(at, WEIGHT_STEP);
+    setStep(from === linkStepIndex(link.question) && !isMulti(link.question) ? from + 1 : from);
+    setScreen('quiz');
+  };
 
   // Hydrate from localStorage once
   useEffect(() => {
@@ -43,13 +64,15 @@ const Index = () => {
       // An unfinished quiz has no plan yet, even if an empty one was saved.
       stored.plan = undefined;
     }
-    if (savedAnswers && stored.plan) setAnswers(savedAnswers);
-    else if (stored.answers) {
-      // Older versions filled in body score 5 before the owner chose one, so an unfinished quiz asks again.
-      setAnswers({ ...defaultAnswers, ...stored.answers, bodyCondition: stored.answers.health ? stored.answers.bodyCondition : 0 });
-    }
+    let current = defaultAnswers;
+    if (savedAnswers && stored.plan) current = savedAnswers;
+    // Older versions filled in body score 5 before the owner chose one, so an unfinished quiz asks again.
+    else if (stored.answers) current = { ...defaultAnswers, ...stored.answers, bodyCondition: stored.answers.health ? stored.answers.bodyCondition : 0 };
+    setAnswers(current);
     const cancelled = new URLSearchParams(window.location.search).get('checkout') === 'cancelled';
     if (cancelled) window.history.replaceState(null, '', window.location.pathname);
+    const link = cancelled ? null : readLinkAnswer(window.location.search);
+    if (link) window.history.replaceState(null, '', window.location.pathname + withoutLinkAnswer(window.location.search) + window.location.hash);
     void retryPendingLead();
     if (cancelled) {
       setScreen('upsell');
@@ -59,9 +82,15 @@ const Index = () => {
       });
     } else if (stored.plan && stored.answers) {
       setScreen('results');
-    } else if (stored.screen === 'quiz' && typeof stored.step === 'number') {
-      setScreen('quiz');
-      setStep(stored.step);
+      // A finished plan is never changed by a link. The visitor is asked instead.
+      if (link && savedAnswers && !hasLinkAnswer(savedAnswers, link)) setLinkOffer(link);
+    } else {
+      const resumed = stored.screen === 'quiz' && typeof stored.step === 'number' ? stored.step : null;
+      if (link) startFromLink(link, current, resumed ?? 0);
+      else if (resumed !== null) {
+        setScreen('quiz');
+        setStep(resumed);
+      }
     }
     setHydrated(true);
   }, []);
@@ -95,11 +124,20 @@ const Index = () => {
     return !!val;
   }, [answers, currentStep, weightOk]);
 
+  /** Back to where "Change" was tapped, or to the weight question if a new life stage cleared it. */
+  const leaveChange = (to: number) => {
+    setStep(answers.weight ? to : Math.min(to, WEIGHT_STEP));
+    setReturnTo(null);
+  };
+
   const handleNext = async () => {
     // A puppy may skip the weight. The range only fills the field, no food number is based on it.
     if (currentStep.id === 'weight' && !answers.weight) setAnswers(prev => ({ ...prev, weight: 'under20' }));
-    if (step < quizSteps.length - 1) {
-      setStep(s => s + 1);
+    if (returnTo !== null) leaveChange(returnTo);
+    else if (step < quizSteps.length - 1) {
+      // A question the link answered is not asked again. "Change" and Back still open it.
+      const answered = linked !== null && !isMulti(linked) && linkStepIndex(linked) === step + 1 && answerLabel(linked, answers) !== '';
+      setStep(step + (answered ? 2 : 1));
     } else {
       if (!parseQuizAnswers(answers)) {
         toast({ title: 'Check your answers', description: 'A quiz answer was missing or not recognized.', variant: 'destructive' });
@@ -127,14 +165,12 @@ const Index = () => {
   };
 
   const handleAnswer = (key: string, value: string | string[]) => {
-    setAnswers(prev => key === 'lifeStage' && value !== prev.lifeStage
-      // Age and weight belong to the life stage that was chosen before.
-      ? { ...prev, lifeStage: value as string, weight: '', weightKg: undefined, weightUnit: undefined, ageWeeks: undefined }
-      : { ...prev, [key]: value });
+    setAnswers(prev => key === 'lifeStage' ? withLifeStage(prev, value as string) : { ...prev, [key]: value });
   };
 
   const handleBack = () => {
-    if (step > 0) setStep(s => s - 1);
+    if (returnTo !== null) leaveChange(returnTo);
+    else if (step > 0) setStep(s => s - 1);
     else setScreen('landing');
   };
 
@@ -144,7 +180,24 @@ const Index = () => {
     setStep(0);
     setAnswers(defaultAnswers);
     setPlan([]);
+    setLinked(null);
+    setReturnTo(null);
+    setLinkOffer(null);
   };
+
+  const acceptLinkOffer = (link: LinkAnswer) => {
+    setLinkOffer(null);
+    if (link.question === 'lifeStage') {
+      // Another life stage means another dog or another year: weight and body score are asked again.
+      handleStartOver();
+      startFromLink(link, defaultAnswers, 0);
+    } else {
+      const next = applyLinkAnswer(answers, link);
+      handleUpdate({ [link.question]: next[link.question] });
+    }
+  };
+
+  const linkedLabel = linked ? answerLabel(linked, answers) : '';
 
   // Avoid flashing the landing page at returning visitors before their saved plan loads.
   if (!hydrated) return null;
@@ -172,10 +225,20 @@ const Index = () => {
               onNext={handleNext}
               onBack={handleBack}
               canProceed={canProceed()}
+              nextLabel={returnTo !== null ? 'Done, go back' : undefined}
+              fromLink={linked && linkedLabel ? {
+                here: currentStep.id === linked,
+                text: `${QUESTION_NAME[linked]}: ${linkedLabel}`,
+                onChange: () => { setReturnTo(step); setStep(linkStepIndex(linked)); },
+              } : undefined}
             />
           )}
 
           {screen === 'loading' && <LoadingScreen />}
+
+          {screen === 'results' && linkOffer && (
+            <SavedPlanNotice link={linkOffer} answers={answers} onAccept={() => acceptLinkOffer(linkOffer)} onKeep={() => setLinkOffer(null)} />
+          )}
 
           {screen === 'results' && (
             <ResultsScreen

@@ -10,7 +10,7 @@ const FeatureComparison = () => (
     className="glass-card rounded-2xl overflow-hidden"
   >
     {/* Header */}
-    <div className="grid grid-cols-3 text-center">
+    <div className="grid grid-cols-[minmax(0,2fr)_1fr_1fr] text-center">
       <div className="p-3" />
       <div className="p-3 bg-muted/30">
         <p className="text-xs font-black uppercase tracking-wider text-muted-foreground">Free</p>
@@ -31,7 +31,7 @@ const FeatureComparison = () => (
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: i * 0.02 }}
-          className="grid grid-cols-3 items-center"
+          className="grid grid-cols-[minmax(0,2fr)_1fr_1fr] items-center"
         >
           <div className="px-4 py-2.5">
             <span className="text-xs font-semibold text-foreground/80">{f.name}</span>
