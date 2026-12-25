@@ -59,6 +59,11 @@ function getUtmParams() {
   return out;
 }
 
+/** A browser that blocks site data throws on every write. That must never stop the page. */
+function remember(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* not kept */ }
+}
+
 export function trackRevenueEvent(event: string, properties: Record<string, unknown> = {}) {
   const payload = {
     event,
@@ -68,9 +73,11 @@ export function trackRevenueEvent(event: string, properties: Record<string, unkn
     ts: new Date().toISOString(),
   };
 
-  const existing = JSON.parse(localStorage.getItem('ffab_care_events') || '[]');
-  existing.push(payload);
-  localStorage.setItem('ffab_care_events', JSON.stringify(existing.slice(-100)));
+  try {
+    const existing = JSON.parse(localStorage.getItem('ffab_care_events') || '[]');
+    existing.push(payload);
+    localStorage.setItem('ffab_care_events', JSON.stringify(existing.slice(-100)));
+  } catch { /* site data blocked, full or damaged: the count is not kept */ }
 
   window.dispatchEvent(new CustomEvent('ffab-care-event', { detail: payload }));
   const win = window as DataLayerWindow;
@@ -115,6 +122,10 @@ async function callFunction<T>(name: string, body: Record<string, unknown>): Pro
 
 const PENDING_LEAD_KEY = 'ffab_pending_lead';
 
+function forgetPendingLead() {
+  try { localStorage.removeItem(PENDING_LEAD_KEY); } catch { /* nothing was kept */ }
+}
+
 export async function submitLead(payload: LeadPayload) {
   if (!isValidEmail(payload.email)) throw new Error('Enter a valid email address.');
   trackRevenueEvent('email_submitted', { email_domain: payload.email.split('@')[1] || '' });
@@ -122,12 +133,12 @@ export async function submitLead(payload: LeadPayload) {
 
   try {
     const data = await postLead('/lead', body);
-    localStorage.setItem('ffab_care_lead_id', String(data.id || data.lead_id || 'saved'));
-    localStorage.removeItem(PENDING_LEAD_KEY);
+    remember('ffab_care_lead_id', String(data.id || data.lead_id || 'saved'));
+    forgetPendingLead();
     trackRevenueEvent('lead_saved', { backend: 'worker', lead_id: data.id || data.lead_id });
   } catch (error) {
     // Keep the lead on this device and retry on the next visit (see retryPendingLead).
-    localStorage.setItem(PENDING_LEAD_KEY, JSON.stringify({ ...body, saved_at: new Date().toISOString() }));
+    remember(PENDING_LEAD_KEY, JSON.stringify({ ...body, saved_at: new Date().toISOString() }));
     trackRevenueEvent('lead_save_failed', { backend: 'worker', error: String(error) });
     throw error;
   }
@@ -139,7 +150,7 @@ export async function retryPendingLead(): Promise<void> {
   try {
     pending = JSON.parse(localStorage.getItem(PENDING_LEAD_KEY) || 'null');
   } catch {
-    localStorage.removeItem(PENDING_LEAD_KEY);
+    forgetPendingLead();
     return;
   }
   if (!pending?.email || !pending.answers) return;
@@ -168,6 +179,8 @@ export async function workerCheckoutMode(): Promise<string | null> {
 }
 
 export async function createCheckout(payload: CheckoutPayload): Promise<CheckoutResult> {
+  // Without a connection the browser would leave the app for its own error page.
+  if (navigator.onLine === false) throw new Error('No connection');
   trackRevenueEvent('premium_cta_clicked', { add_bump: payload.addBump });
 
   // While the worker runs on Payment Links, create-payment answers 503 by design. Skip that call

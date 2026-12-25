@@ -16,7 +16,11 @@ export type StoredProfile = {
   entitlement?: Entitlement;
 };
 
+/** Holds the profile for this visit when the browser refuses to save it, so the plan and a confirmed purchase still open. */
+let memory: StoredProfile | null = null;
+
 export function loadProfile(): StoredProfile {
+  if (memory) return memory;
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return {};
@@ -27,20 +31,19 @@ export function loadProfile(): StoredProfile {
 }
 
 export function saveProfile(patch: Partial<StoredProfile>) {
+  const next = { ...loadProfile(), ...patch };
   try {
-    const current = loadProfile();
-    const next = { ...current, ...patch };
     localStorage.setItem(KEY, JSON.stringify(next));
+    memory = null;
   } catch {
-    /* ignore quota errors */
+    memory = next;
   }
 }
 
 export function clearProfile() {
-  try {
-    // Starting over clears the quiz, never the paid access.
-    const { entitlement, email, leadCaptured } = loadProfile();
-    localStorage.removeItem(KEY);
-    if (entitlement) saveProfile({ entitlement, email, leadCaptured });
-  } catch { /* */ }
+  // Starting over clears the quiz, never the paid access.
+  const { entitlement, email, leadCaptured } = loadProfile();
+  memory = null;
+  try { localStorage.removeItem(KEY); } catch { /* */ }
+  if (entitlement) saveProfile({ entitlement, email, leadCaptured });
 }

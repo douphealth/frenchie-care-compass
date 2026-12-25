@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Crown, CheckCircle2, Download, Loader2, ShieldCheck, Zap } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createCheckout, requestPurchaseRecovery } from '@/lib/revenueBackend';
 import { QuizAnswers } from '@/lib/quizData';
 import { isValidEmail, normalizeEmail } from '@/lib/quizValidation';
@@ -39,6 +39,13 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoveryMessage, setRecoveryMessage] = useState('');
 
+  // Back from Stripe: Safari and Firefox show this page again exactly as it was left, with the button still busy.
+  useEffect(() => {
+    const wake = (event: PageTransitionEvent) => { if (event.persisted) { setLoading(false); setRecoveryMessage(''); } };
+    window.addEventListener('pageshow', wake);
+    return () => window.removeEventListener('pageshow', wake);
+  }, []);
+
   const handleCheckout = async () => {
     setLoading(true);
     try {
@@ -69,7 +76,7 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
       await requestPurchaseRecovery(normalizeEmail(recoveryEmail));
       setRecoveryMessage('If that email has a paid Care Vault purchase, we just emailed a link that reopens it.');
     } catch {
-      setRecoveryMessage('Recovery email is unavailable until the payment server is configured. Keep your Stripe receipt.');
+      setRecoveryMessage('We could not send a recovery email from this server. Keep your Stripe receipt and email info@frenchyfab.com.');
     }
   };
 
@@ -91,7 +98,7 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
         </p>
       </div>
       <p className="text-center text-xs text-muted-foreground mt-2">
-        One payment in US dollars on Stripe. No subscription. The Vault opens here once Stripe confirms the payment.
+        One payment on Stripe. No subscription. The price is in US dollars, and Stripe may also offer your own currency. The Vault opens here once Stripe confirms the payment.
       </p>
       {recoveryMessage && (
         <p className="text-center text-xs text-muted-foreground mt-2">{recoveryMessage}</p>

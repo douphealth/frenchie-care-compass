@@ -11,8 +11,8 @@ const ExitIntentPopup = ({ onStartQuiz }: Props) => {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const dismissed = sessionStorage.getItem('exit_intent_dismissed');
-    if (dismissed) return;
+    // A browser that blocks site data throws here. Without the catch the whole page stays empty.
+    try { if (sessionStorage.getItem('exit_intent_dismissed')) return; } catch { return; }
 
     const handler = (e: MouseEvent) => {
       if (e.clientY < 10) {
@@ -29,7 +29,7 @@ const ExitIntentPopup = ({ onStartQuiz }: Props) => {
 
   const dismiss = () => {
     setShow(false);
-    sessionStorage.setItem('exit_intent_dismissed', 'true');
+    try { sessionStorage.setItem('exit_intent_dismissed', 'true'); } catch { /* not kept */ }
   };
 
   // Keyboard support for the modal: focus the main action on open, close on Escape, restore focus on close.

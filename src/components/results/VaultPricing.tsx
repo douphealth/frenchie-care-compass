@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Check, Crown, Loader2 } from 'lucide-react';
 import { createCheckout } from '@/lib/revenueBackend';
@@ -38,6 +38,13 @@ export const VAULT_CTA_LABEL = `Get the full Care Vault — $${VAULT_PRICE_USD}`
 const VaultPricing = ({ answers, onDetails }: Props) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Back from Stripe: Safari and Firefox show this page again exactly as it was left, with the button still busy.
+  useEffect(() => {
+    const wake = (event: PageTransitionEvent) => { if (event.persisted) setLoading(false); };
+    window.addEventListener('pageshow', wake);
+    return () => window.removeEventListener('pageshow', wake);
+  }, []);
 
   const checkout = async () => {
     setLoading(true);
@@ -120,7 +127,7 @@ const VaultPricing = ({ answers, onDetails }: Props) => {
         {refundLine()} {sellerLine()}
       </p>
       <p className="text-center text-xs text-muted-foreground mt-1">
-        You pay on Stripe, in US dollars. The Vault opens here once Stripe confirms it. General education, not veterinary advice.
+        You pay on Stripe. The price is in US dollars, and Stripe may also offer your own currency. The Vault opens here once Stripe confirms it. General education, not veterinary advice.
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-bold">
         <button type="button" onClick={onDetails} className="text-primary underline">

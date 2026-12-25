@@ -205,7 +205,8 @@ const Index = () => {
   return (
     <>
       {screen === 'landing' && <ExitIntentPopup onStartQuiz={() => setScreen('quiz')} />}
-      <AnimatePresence mode="wait">
+      {/* Every screen and question starts at its top, not where the button of the one before was. */}
+      <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo({ top: 0, behavior: 'instant' })}>
         <motion.div
           key={screen + (screen === 'quiz' ? `-${step}` : '')}
           initial={{ opacity: 0 }}
@@ -251,7 +252,7 @@ const Index = () => {
           )}
 
           {screen === 'upsell' && (
-            <PremiumUpsell answers={answers} onSkip={() => setScreen('results')} />
+            <PremiumUpsell answers={answers} onSkip={() => setScreen(plan.length ? 'results' : 'landing')} />
           )}
         </motion.div>
       </AnimatePresence>
