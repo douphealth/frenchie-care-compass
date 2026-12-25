@@ -57,7 +57,7 @@ describe('pictures of the Vault pages', () => {
   it('leaves the pictures out, without an error, where a browser has no canvas', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     render(<VaultPages answers={dog} />);
-    await vi.waitFor(() => expect(screen.queryByText(/Real pages of your Vault PDF/)).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByText(/real pages of your Vault PDF/)).toBeNull());
   });
 });
 

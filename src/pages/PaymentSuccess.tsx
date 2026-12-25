@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchVaultPack, openBillingPortal, requestPurchaseRecovery, verifyCheckout } from '@/lib/revenueBackend';
 import { saveProfile, loadProfile } from '@/lib/profileStore';
 import { canAccessPremium } from '@/lib/entitlement';
+import { EMERGENCY_CARD_NAME } from '@/lib/stripeConfig';
 import { generatePDF } from '@/lib/pdfGenerator';
 import { isValidEmail, normalizeEmail, parseQuizAnswers } from '@/lib/quizValidation';
 import { generatePlan } from '@/lib/planGenerator';
@@ -17,6 +18,7 @@ const PaymentSuccess = () => {
   const navigate = useNavigate();
   const [status, setStatus] = useState<Status>('checking');
   const [hasProfile, setHasProfile] = useState(false);
+  const [hasCard, setHasCard] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoveryMessage, setRecoveryMessage] = useState('');
   const [downloading, setDownloading] = useState(false);
@@ -49,6 +51,7 @@ const PaymentSuccess = () => {
             ...(useAnswers && resolvedPlan ? { answers: useAnswers, plan: resolvedPlan } : {}),
           });
           setHasProfile(Boolean(useAnswers && resolvedPlan));
+          setHasCard(entitlement.includeEmergencyCard);
           setStatus('unlocked');
         } else {
           setStatus('unconfirmed');
@@ -155,6 +158,7 @@ const PaymentSuccess = () => {
           {status === 'unlocked' && (hasProfile
             ? 'Stripe confirmed this purchase. Download the vault PDF, or open your plan to see the premium modules.'
             : 'Stripe confirmed this purchase and saved your access on this browser. Take the short quiz once to personalize your Vault PDF.')}
+          {status === 'unlocked' && hasCard && ` Your order also includes the ${EMERGENCY_CARD_NAME}: the emergency card in large type for your fridge. It is one of the last pages of your Vault PDF.`}
           {status === 'checking' && 'We are asking Stripe whether this checkout was paid. The vault stays locked until that check succeeds.'}
           {status === 'missing' && 'This page does not unlock anything by itself. Finish checkout, or restore a purchase with the email on your Stripe receipt.'}
           {status === 'restore' && 'Bought the Care Vault before, or on another device? Enter the email you used at Stripe checkout. If it has a paid Care Vault purchase, we email you a link that reopens your Vault here.'}

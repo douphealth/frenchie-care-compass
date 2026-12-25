@@ -27,7 +27,11 @@ const PageCanvas = ({ page, width, className }: { page: PreviewPage; width: numb
   return <canvas ref={ref} aria-hidden="true" className={className} />;
 };
 
-/** Pictures of the buyer's own Vault pages, drawn on this device from the quiz answers. */
+/**
+ * The sample beside the offer: pictures of the visitor's own Vault pages, drawn on this device from the quiz answers.
+ * Meant to be read in full before buying, and labelled as a sample. The weekly steps of the paid program are not
+ * among them: those come from the server, after the payment (see ProgramWeeks below).
+ */
 const VaultPages = ({ answers }: { answers: QuizAnswers }) => {
   const box = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -77,11 +81,12 @@ const VaultPages = ({ answers }: { answers: QuizAnswers }) => {
             type="button"
             disabled={!pages}
             onClick={() => setOpen(i)}
-            aria-label={`Look closer at your ${p.name.toLowerCase()} page`}
+            aria-label={`Sample page: ${p.name.toLowerCase()}. Look closer`}
             className="group self-start text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <span className="relative block overflow-hidden rounded-md border border-border bg-background shadow-md transition-shadow group-hover:shadow-lg" style={{ aspectRatio: '210 / 297' }}>
               {pages && <PageCanvas page={pages[i]} width={150} className="absolute inset-0 h-full w-full" />}
+              <span className="absolute left-1 top-1 rounded bg-card/95 px-1.5 py-0.5 text-[0.6875rem] font-black leading-tight text-primary shadow">Sample</span>
               <span className="absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-card/95 text-primary shadow"><ZoomIn className="h-3.5 w-3.5" /></span>
             </span>
             <span className="mt-1.5 block text-xs font-black leading-tight text-foreground">{p.name}</span>
@@ -89,19 +94,19 @@ const VaultPages = ({ answers }: { answers: QuizAnswers }) => {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-center text-xs text-muted-foreground">Real pages of your Vault PDF, made from your answers. Tap to look closer.</p>
+      <p className="mt-2 text-center text-xs text-muted-foreground">Free sample: three real pages of your Vault PDF, made from your answers. Tap one to read it before you buy.</p>
 
       <dialog
         ref={dialog}
         onClose={() => setOpen(null)}
         onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }}
-        aria-label="Pages of your Vault PDF"
+        aria-label="Sample pages of your Vault PDF"
         className="m-auto w-[min(94vw,720px)] max-w-none rounded-2xl bg-card p-0 shadow-2xl backdrop:bg-black/60"
       >
         {open !== null && pages && (
           <div className="flex max-h-[92vh] flex-col">
             <div className="flex items-center justify-between gap-2 border-b border-border p-3">
-              <p className="text-sm font-black text-foreground">{shown[open].name}</p>
+              <p className="text-sm font-black text-foreground">Sample page: {shown[open].name}</p>
               <button type="button" onClick={() => dialog.current?.close()} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-xl text-foreground hover:bg-muted">
                 <X className="h-5 w-5" />
               </button>

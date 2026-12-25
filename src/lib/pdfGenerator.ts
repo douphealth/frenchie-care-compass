@@ -8,6 +8,7 @@ import { buildEmergencyGuides } from './emergencyGuides';
 import { EMERGENCY_NOW } from './offerConfig';
 import { BASED_ON, BASED_ON_INTRO, OWN_CHOICES } from './sources';
 import { includedPremiumPages, PdfTier } from './pdfOutline';
+import { EMERGENCY_CARD_NAME } from './stripeConfig';
 import type { FocusProgram } from './focusProgram';
 import frenchieHeroUrl from '@/assets/frenchie-hero.png';
 import frenchieFaceUrl from '@/assets/frenchie-face.png';
@@ -563,6 +564,7 @@ export function drawPlanPages(
     { label: 'Seasonal Care Calendar', color: C.emerald },
     { label: 'Vet Visit Prep Sheets', color: C.sky },
     { label: 'Emergency Quick Reference', color: C.rose },
+    ...(premiumPages.has('emergency-fridge-card') ? [{ label: `${EMERGENCY_CARD_NAME} (for your fridge)`, color: C.rose }] : []),
   ];
   doc.setFillColor(...C.goldLight);
   doc.roundedRect(mx, y, contentW, 8, 2, 2, 'F');
@@ -1377,7 +1379,12 @@ export function drawPlanPages(
     doc.addPage();
     newPageBg();
     y = 20;
-    drawPageTitle('Emergency Fridge Card', C.rose);
+    drawPageTitle(EMERGENCY_CARD_NAME, C.rose);
+    doc.setFontSize(12);
+    doc.setTextColor(...C.textMuted);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Emergency card. Print this page and put it on the fridge.', mx, y);
+    y += 8;
     const fridgeLines = [
       'Difficult breathing, blue, grey or purple gums, or collapse: emergency vet now.',
       'Heat distress: cool water over the body plus a fan, starting now. Then emergency vet.',
@@ -1385,16 +1392,18 @@ export function drawPlanPages(
       'Cannot walk or cries when lifted: keep the back still, use a flat board, emergency vet now.',
       'Do not give human medication unless a veterinarian gives the product and the dose.',
     ];
+    // Large type, as the offer says: readable from a step away.
     fridgeLines.forEach((line) => {
-      ensureSpace(18);
-      doc.setFillColor(...C.roseBg);
-      doc.roundedRect(mx, y, contentW, 14, 2, 2, 'F');
-      doc.setFontSize(9);
-      doc.setTextColor(...C.text);
+      doc.setFontSize(18);
       doc.setFont('helvetica', 'bold');
-      const lines = doc.splitTextToSize(line, contentW - 10);
-      doc.text(lines, mx + 5, y + 6);
-      y += 18;
+      const lines = doc.splitTextToSize(line, contentW - 14) as string[];
+      const boxH = lines.length * 7.6 + 9;
+      ensureSpace(boxH + 5);
+      doc.setFillColor(...C.roseBg);
+      doc.roundedRect(mx, y, contentW, boxH, 3, 3, 'F');
+      doc.setTextColor(...C.text);
+      doc.text(lines, mx + 7, y + 10);
+      y += boxH + 5;
     });
     addFooter();
   }

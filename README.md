@@ -1,6 +1,6 @@
 # Frenchie Care Compass
 
-Free French Bulldog care-plan quiz and a one-time paid **Frenchie Care Vault** ($7.99, optional $4.99 emergency fridge card). There is no subscription.
+Free French Bulldog care-plan quiz and a one-time paid **Frenchie Care Vault** ($7.99, optional $4.99 add-on "Frenchie Emergency Red-Flag Checklist": one large-type emergency page for the fridge). There is no subscription.
 
 The app is a Vite + React SPA. Its only backend is the Cloudflare Worker in `worker/`. Plans are computed in the browser. The week-by-week vault program is returned by the worker only after Stripe says the checkout is paid.
 

@@ -12,7 +12,7 @@ import { publicFocusTitle } from '@/lib/publicFocus';
 import { loadProfile } from '@/lib/profileStore';
 import { EMERGENCY_GUIDES_FREE } from '@/lib/offerConfig';
 import { refundLine, sellerLine } from '@/lib/offerTerms';
-import { EMERGENCY_CARD_PRICE_USD, VAULT_PLUS_CARD_PRICE_USD, VAULT_PRICE_USD } from '@/lib/stripeConfig';
+import { EMERGENCY_CARD_NAME, EMERGENCY_CARD_PRICE_USD, VAULT_PLUS_CARD_PRICE_USD, VAULT_PRICE_USD } from '@/lib/stripeConfig';
 
 type Props = {
   onSkip: () => void;
@@ -91,6 +91,11 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
         {loading ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <Download className="w-4 h-4 shrink-0" />}
         <span className="truncate">{loading ? 'Opening Stripe checkout...' : `Get the full Care Vault — $${addBump ? VAULT_PLUS_CARD_PRICE_USD : VAULT_PRICE_USD}`}</span>
       </Button>
+      {addBump && (
+        <p className="text-center text-xs font-bold text-foreground mt-2">
+          Care Vault ${VAULT_PRICE_USD} + {EMERGENCY_CARD_NAME} ${EMERGENCY_CARD_PRICE_USD}
+        </p>
+      )}
       <div className="flex items-center justify-center gap-2 mt-3 py-2 px-4 rounded-lg bg-emerald-50 border border-emerald-200/50">
         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
         <p className="text-xs font-bold text-emerald-700">
@@ -204,6 +209,8 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
         className="mb-6"
       >
         <button
+          type="button"
+          aria-pressed={addBump}
           onClick={() => setAddBump(!addBump)}
           className={`w-full p-4 rounded-2xl border-2 text-left transition-all ${
             addBump
@@ -219,10 +226,10 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
             </div>
             <div>
               <p className="text-sm font-black text-foreground">
-                ADD: One-page emergency fridge card — <span className="text-red-600">+${EMERGENCY_CARD_PRICE_USD}</span>
+                ADD: {EMERGENCY_CARD_NAME} — <span className="text-red-600">+${EMERGENCY_CARD_PRICE_USD}</span>
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {EMERGENCY_GUIDES_FREE ? 'The emergency checklist is already free on your results page and in the free PDF.' : 'The vault already includes the emergency checklist.'} This add-on is a separate large-type page meant for the fridge. It does not include medication doses.
+                One extra page in your Vault PDF: an emergency card in large type for your fridge. Stripe and your receipt show it under this name. {EMERGENCY_GUIDES_FREE ? 'The longer emergency checklist is already free on your results page and in the free PDF.' : 'The vault already includes the longer emergency checklist.'} It does not include medication doses.
               </p>
             </div>
           </div>

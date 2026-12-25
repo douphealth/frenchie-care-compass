@@ -14,6 +14,13 @@ export const EMERGENCY_CARD_PRICE_USD = '4.99';
 export const VAULT_PLUS_CARD_PRICE_USD = '12.98';
 export const VAULT_PRODUCT_NAME = 'Frenchie Care Vault';
 
+/**
+ * The add-on's product name at Stripe, letter for letter. Checkout and the receipt show it, so the app says it too.
+ * If the name is changed at Stripe, change it here. What it is in plain words: one extra page in the Vault PDF,
+ * an emergency card in large type for the fridge.
+ */
+export const EMERGENCY_CARD_NAME = 'Frenchie Emergency Red-Flag Checklist';
+
 /** Payment Links already used by the live site. They open Checkout without a server. */
 export const PAYMENT_LINKS = {
   vault: 'https://buy.stripe.com/dRm14ncpW1qw3oh9f0ejK09',
