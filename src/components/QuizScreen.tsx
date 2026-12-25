@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import QuizStep from './QuizStep';
 import WeightStep from './WeightStep';
 import { quizSteps, QuizAnswers } from '@/lib/quizData';
@@ -15,9 +15,12 @@ type Props = {
   onNext: () => void;
   onBack: () => void;
   canProceed: boolean;
+  nextLabel?: string;
+  /** Set when an article's link answered one question. `here` = that question is on screen now. */
+  fromLink?: { here: boolean; text: string; onChange: () => void };
 };
 
-const QuizScreen = ({ step, answers, onAnswer, onPatch, onWeightValid, onNext, onBack, canProceed }: Props) => {
+const QuizScreen = ({ step, answers, onAnswer, onPatch, onWeightValid, onNext, onBack, canProceed, nextLabel, fromLink }: Props) => {
   const currentStep = quizSteps[step];
   const progress = ((step + 1) / quizSteps.length) * 100;
 
@@ -40,6 +43,22 @@ const QuizScreen = ({ step, answers, onAnswer, onPatch, onWeightValid, onNext, o
         </div>
         <Progress value={progress} aria-label={`Quiz progress: question ${step + 1} of ${quizSteps.length}`} className="h-2.5 rounded-full" />
       </motion.div>
+
+      {fromLink && (
+        <div className="flex items-center justify-between gap-3 mb-4 rounded-xl bg-secondary/10 border border-secondary/20 pl-3 pr-1 min-h-11 text-sm text-foreground">
+          <span className="flex items-center gap-2 py-2">
+            <Check className="w-4 h-4 text-success-ink shrink-0" />
+            <span>
+              {fromLink.here
+                ? 'Already chosen, because of the link you opened. Pick another if it does not fit.'
+                : <>Already answered. <strong>{fromLink.text}</strong></>}
+            </span>
+          </span>
+          {!fromLink.here && (
+            <button type="button" onClick={fromLink.onChange} className="h-11 px-3 font-bold text-primary underline shrink-0">Change</button>
+          )}
+        </div>
+      )}
 
       {/* Back */}
       <motion.button
@@ -95,7 +114,7 @@ const QuizScreen = ({ step, answers, onAnswer, onPatch, onWeightValid, onNext, o
           disabled={!canProceed}
           className="w-full h-13 rounded-2xl font-black text-base gap-2 premium-gradient text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-40"
         >
-          {step === quizSteps.length - 1 ? 'See My Plan' : 'Next'}
+          {nextLabel ?? (step === quizSteps.length - 1 ? 'See My Plan' : 'Next')}
           <ArrowRight className="w-4 h-4" />
         </Button>
       </motion.div>

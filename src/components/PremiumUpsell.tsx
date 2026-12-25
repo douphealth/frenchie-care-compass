@@ -1,15 +1,17 @@
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Crown, FileText, CheckCircle2, Download, Loader2, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { Crown, CheckCircle2, Download, Loader2, ShieldCheck, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { createCheckout, requestPurchaseRecovery } from '@/lib/revenueBackend';
 import { QuizAnswers } from '@/lib/quizData';
 import { isValidEmail, normalizeEmail } from '@/lib/quizValidation';
 import FeatureComparison from './FeatureComparison';
 import SocialProof from './SocialProof';
+import VaultPages, { ProgramWeeks } from './results/VaultPages';
 import { publicFocusTitle } from '@/lib/publicFocus';
 import { loadProfile } from '@/lib/profileStore';
 import { EMERGENCY_GUIDES_FREE } from '@/lib/offerConfig';
+import { refundLine, sellerLine } from '@/lib/offerTerms';
 import { EMERGENCY_CARD_PRICE_USD, VAULT_PLUS_CARD_PRICE_USD, VAULT_PRICE_USD } from '@/lib/stripeConfig';
 
 type Props = {
@@ -71,6 +73,32 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
     }
   };
 
+  const buy = (
+    <div>
+      <Button
+        onClick={handleCheckout}
+        disabled={loading}
+        size="lg"
+        className="w-full h-14 rounded-2xl text-sm font-black gap-1.5 gold-gradient text-premium-gold-foreground hover:opacity-90 transition-opacity shadow-xl shadow-premium-gold/20 px-4"
+      >
+        {loading ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <Download className="w-4 h-4 shrink-0" />}
+        <span className="truncate">{loading ? 'Opening Stripe checkout...' : `Get the full Care Vault — $${addBump ? VAULT_PLUS_CARD_PRICE_USD : VAULT_PRICE_USD}`}</span>
+      </Button>
+      <div className="flex items-center justify-center gap-2 mt-3 py-2 px-4 rounded-lg bg-emerald-50 border border-emerald-200/50">
+        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+        <p className="text-xs font-bold text-emerald-700">
+          {refundLine()} {sellerLine()}
+        </p>
+      </div>
+      <p className="text-center text-xs text-muted-foreground mt-2">
+        One payment in US dollars on Stripe. No subscription. The Vault opens here once Stripe confirms the payment.
+      </p>
+      {recoveryMessage && (
+        <p className="text-center text-xs text-muted-foreground mt-2">{recoveryMessage}</p>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-h-screen px-5 py-8 max-w-lg mx-auto flex flex-col">
       {/* Header */}
@@ -105,8 +133,8 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
         className="flex items-center justify-center gap-3 mb-6"
       >
         {[
-          { icon: ShieldCheck, text: 'Educational' },
-          { icon: Zap, text: 'After payment' },
+          { icon: ShieldCheck, text: 'One payment' },
+          { icon: Zap, text: 'No subscription' },
           { icon: CheckCircle2, text: 'From your answers' },
         ].map(({ icon: Icon, text }) => (
           <div key={text} className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground">
@@ -116,33 +144,10 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
         ))}
       </motion.div>
 
-      {/* Preview mockup */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, delay: 0.15 }}
-        className="relative mx-auto mb-6 w-full max-w-xs"
-      >
-        <div className="aspect-[3/4] rounded-2xl premium-gradient p-[2px] shadow-2xl shadow-primary/20">
-          <div className="w-full h-full rounded-2xl bg-card flex flex-col items-center justify-center gap-3 p-6">
-            <FileText className="w-12 h-12 text-secondary" />
-            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Frenchie Care Vault</span>
-            <div className="space-y-2 w-full">
-              {[75, 90, 60, 85, 70].map((w, i) => (
-                <div key={i} className="h-2 rounded-full bg-muted" style={{ width: `${w}%` }} />
-              ))}
-            </div>
-            <span className="text-xs text-muted-foreground">Charts, checklists, and a printable PDF</span>
-          </div>
-        </div>
-        <motion.div
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-3 -right-3 w-10 h-10 rounded-full gold-gradient flex items-center justify-center shadow-lg"
-        >
-          <Sparkles className="w-5 h-5 text-primary-foreground" />
-        </motion.div>
-      </motion.div>
+      {/* Real pages, then the price: the whole offer on one screen */}
+      <div className="mb-4"><VaultPages answers={answers} /></div>
+      <div className="mb-4"><ProgramWeeks concern={answers.concern} /></div>
+      <div className="mb-8">{buy}</div>
 
       {/* Features */}
       <motion.div
@@ -229,37 +234,7 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
 
       {/* CTA */}
       <div className="mt-auto space-y-3">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.5 }}
-        >
-          <Button
-            onClick={handleCheckout}
-            disabled={loading}
-            size="lg"
-            className="w-full h-14 rounded-2xl text-sm font-black gap-1.5 gold-gradient text-premium-gold-foreground hover:opacity-90 transition-opacity shadow-xl shadow-premium-gold/20 px-4"
-          >
-            {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-            ) : (
-              <Download className="w-4 h-4 shrink-0" />
-            )}
-            <span className="truncate">{loading ? 'Opening Stripe checkout...' : `Get the full Care Vault — $${addBump ? VAULT_PLUS_CARD_PRICE_USD : VAULT_PRICE_USD}`}</span>
-          </Button>
-          <div className="flex items-center justify-center gap-2 mt-3 py-2 px-4 rounded-lg bg-emerald-50 border border-emerald-200/50">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            <p className="text-xs font-bold text-emerald-700">
-              Questions or a refund request: info@frenchyfab.com
-            </p>
-          </div>
-          <p className="text-center text-xs text-muted-foreground mt-2">
-            One-time payment in USD on Stripe. No subscription. The Vault unlocks after Stripe confirms the payment.
-          </p>
-          {recoveryMessage && (
-            <p className="text-center text-xs text-muted-foreground mt-2">{recoveryMessage}</p>
-          )}
-        </motion.div>
+        {buy}
 
         <p id="restore-heading" className="text-xs font-bold text-foreground pt-2">Restore purchase</p>
         <form onSubmit={sendRecovery} aria-labelledby="restore-heading" className="flex gap-2">

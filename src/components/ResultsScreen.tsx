@@ -228,7 +228,7 @@ const ResultsScreen = ({ plan, answers, onUpdate, onStartOver, onUpgrade }: Prop
 
         {/* The paid offer sits right after the free result. */}
         {showPricing && (
-          <VaultPricing answers={answers} programTitle={publicFocusTitle(answers.concern)} onDetails={onUpgrade} />
+          <VaultPricing answers={answers} onDetails={onUpgrade} />
         )}
 
         {/* Affiliate grid */}

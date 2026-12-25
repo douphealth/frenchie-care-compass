@@ -1,4 +1,4 @@
-import jsPDF from 'jspdf';
+import type jsPDF from 'jspdf';
 import { PlanSection } from './planGenerator';
 import { QuizAnswers } from './quizData';
 import { dailyFood, foodSentences } from './feeding';
@@ -152,22 +152,29 @@ export function stripEmoji(str: string): string {
     .trim();
 }
 
-export async function generatePDF(
-  plan: PlanSection[],
-  answers: QuizAnswers,
-  options?: { tier?: PdfTier; includeEmergencyCard?: boolean; program?: FocusProgram | null },
-): Promise<void> {
-  const tier: PdfTier = options?.tier === 'premium' ? 'premium' : 'free';
-  const premiumPages = new Set(includedPremiumPages(tier, Boolean(options?.includeEmergencyCard)));
+type PdfOptions = { tier?: PdfTier; includeEmergencyCard?: boolean; program?: FocusProgram | null };
+type PdfImages = { heroImgPng: string; faceImg: string; pawImg: string };
+
+export async function generatePDF(plan: PlanSection[], answers: QuizAnswers, options?: PdfOptions): Promise<void> {
   // Load images — hero as PNG (transparent, for dark cover bg), others as JPEG
-  const [heroImgPng, heroImg, faceImg, pawImg] = await Promise.all([
+  const [heroImgPng, faceImg, pawImg, { default: JsPDF }] = await Promise.all([
     loadImageAsPng(frenchieHeroUrl, 400),
-    loadImageAsBase64(frenchieHeroUrl),
     loadImageAsBase64(frenchieFaceUrl),
     loadImageAsBase64(pawIconUrl),
+    // Loaded on demand, so the page pictures beside the offer (vaultPreview.ts) do not download it.
+    import('jspdf'),
   ]);
+  const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  drawPlanPages(doc, { heroImgPng, faceImg, pawImg }, plan, answers, options);
+  doc.save('FrenchyFab-Care-Plan.pdf');
+}
 
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+/** Draws every page. `doc` is a real PDF, or the on-screen recorder in vaultPreview.ts. */
+export function drawPlanPages(
+  doc: jsPDF, { heroImgPng, faceImg, pawImg }: PdfImages, plan: PlanSection[], answers: QuizAnswers, options?: PdfOptions,
+): void {
+  const tier: PdfTier = options?.tier === 'premium' ? 'premium' : 'free';
+  const premiumPages = new Set(includedPremiumPages(tier, Boolean(options?.includeEmergencyCard)));
   const pw = 210, ph = 297, mx = 16, contentW = pw - mx * 2;
   let y = 0;
   let pageNum = 0;
@@ -1541,7 +1548,4 @@ export async function generatePDF(
   doc.setTextColor(...C.textMuted);
   doc.text('FrenchyFab.com  |  Your French Bulldog Care Companion', mx, ph - 9);
   doc.link(mx, ph - 13, 60, 8, { url: 'https://frenchyfab.com' });
-
-  /* ── SAVE ── */
-  doc.save('FrenchyFab-Care-Plan.pdf');
 }
