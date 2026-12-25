@@ -10,16 +10,17 @@ import { BASED_ON, BASED_ON_INTRO, OWN_CHOICES } from './sources';
 import { includedPremiumPages, PdfTier } from './pdfOutline';
 import { EMERGENCY_CARD_NAME } from './stripeConfig';
 import type { FocusProgram } from './focusProgram';
-import frenchieHeroUrl from '@/assets/frenchie-hero.png';
-import frenchieFaceUrl from '@/assets/frenchie-face.png';
-import pawIconUrl from '@/assets/paw-icon.png';
+import frenchieHeroUrl from '@/assets/frenchie-hero.webp';
+import frenchieFaceUrl from '@/assets/frenchie-face.webp';
+import pawIconUrl from '@/assets/paw-icon.webp';
 
 /* ── Image loader helper (compressed JPEG with white fill for transparency) ── */
 async function loadImageAsBase64(url: string, maxWidth = 400, quality = 0.7): Promise<string> {
   const response = await fetch(url);
   const blob = await response.blob();
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
+    img.onerror = () => reject(new Error('Picture could not be read'));
     img.onload = () => {
       const scale = Math.min(1, maxWidth / img.width);
       const w = Math.round(img.width * scale);
@@ -42,8 +43,9 @@ async function loadImageAsBase64(url: string, maxWidth = 400, quality = 0.7): Pr
 async function loadImageAsPng(url: string, maxWidth = 400): Promise<string> {
   const response = await fetch(url);
   const blob = await response.blob();
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
+    img.onerror = () => reject(new Error('Picture could not be read'));
     img.onload = () => {
       const scale = Math.min(1, maxWidth / img.width);
       const w = Math.round(img.width * scale);

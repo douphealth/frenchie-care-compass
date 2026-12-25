@@ -15,8 +15,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Nunito', 'sans-serif'],
-        display: ['Playfair Display', 'serif'],
+        sans: ['Nunito', 'Nunito Fallback', 'sans-serif'],
+        display: ['Playfair Display', 'Playfair Display Fallback', 'serif'],
       },
       colors: {
         border: "hsl(var(--border))",

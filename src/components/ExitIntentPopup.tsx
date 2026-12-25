@@ -72,7 +72,7 @@ const ExitIntentPopup = ({ onStartQuiz }: Props) => {
           >
             {/* Header */}
             <div className="premium-gradient px-6 pt-8 pb-6 text-center">
-              <button type="button" onClick={dismiss} aria-label="Close" className="absolute top-3 right-3 text-primary-foreground/70 hover:text-primary-foreground">
+              <button type="button" onClick={dismiss} aria-label="Close" className="absolute top-1 right-1 inline-flex h-11 w-11 items-center justify-center text-primary-foreground/70 hover:text-primary-foreground">
                 <X className="w-5 h-5" />
               </button>
               <motion.div
@@ -105,13 +105,13 @@ const ExitIntentPopup = ({ onStartQuiz }: Props) => {
               <Button
                 ref={primaryRef}
                 onClick={() => { dismiss(); onStartQuiz(); }}
-                className="w-full h-13 rounded-2xl font-black text-base gap-2 premium-gradient text-primary-foreground hover:opacity-90 transition-opacity shadow-lg"
+                className="w-full h-14 rounded-2xl font-black text-base gap-2 premium-gradient text-primary-foreground hover:opacity-90 transition-opacity shadow-lg"
               >
                 Get My Free Plan
                 <ArrowRight className="w-4 h-4" />
               </Button>
 
-              <button type="button" onClick={dismiss} className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors">
+              <button type="button" onClick={dismiss} className="w-full min-h-11 text-center text-xs text-muted-foreground hover:text-foreground transition-colors">
                 No thanks, I'll figure it out myself
               </button>
             </div>

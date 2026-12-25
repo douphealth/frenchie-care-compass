@@ -65,7 +65,7 @@ const QuizScreen = ({ step, answers, onAnswer, onPatch, onWeightValid, onNext, o
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         onClick={onBack}
-        className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-5 transition-colors font-semibold"
+        className="self-start flex min-h-11 items-center gap-1.5 pr-4 -mt-3 mb-2 text-sm text-muted-foreground hover:text-foreground transition-colors font-semibold"
       >
         <ArrowLeft className="w-4 h-4" />
         Back
@@ -112,7 +112,7 @@ const QuizScreen = ({ step, answers, onAnswer, onPatch, onWeightValid, onNext, o
         <Button
           onClick={onNext}
           disabled={!canProceed}
-          className="w-full h-13 rounded-2xl font-black text-base gap-2 premium-gradient text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-40"
+          className="w-full h-14 rounded-2xl font-black text-base gap-2 premium-gradient text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-40"
         >
           {nextLabel ?? (step === quizSteps.length - 1 ? 'See My Plan' : 'Next')}
           <ArrowRight className="w-4 h-4" />

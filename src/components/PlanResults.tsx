@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { PlanSection } from '@/lib/planGenerator';
+import { sectionId } from './results/JumpLinks';
 import { ChevronRight, BookOpen, Utensils, Droplets, Activity, AlertTriangle, Pill, Home, Dog, Heart } from 'lucide-react';
 
 type Props = {
@@ -46,10 +47,11 @@ const PlanResults = ({ sections, blurred = false }: Props) => (
       return (
         <motion.div
           key={section.title}
+          id={sectionId(section.title)}
           initial={{ opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className={`relative rounded-2xl border ${theme.border} ${theme.bg} overflow-hidden transition-all ${
+          className={`relative scroll-mt-4 rounded-2xl border ${theme.border} ${theme.bg} overflow-hidden transition-all ${
             isBlurred ? 'blur-sm select-none pointer-events-none' : ''
           }`}
         >
@@ -113,7 +115,7 @@ const PlanResults = ({ sections, blurred = false }: Props) => (
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: i * 0.1 + 0.4 }}
-                className="group inline-flex items-center gap-2 mt-4 px-4 py-2.5 rounded-xl bg-white/90 border border-border/60 shadow-sm text-sm font-bold text-secondary hover:text-primary hover:shadow-md transition-all"
+                className="group inline-flex min-h-11 items-center gap-2 mt-4 px-4 py-2.5 rounded-xl bg-white/90 border border-border/60 shadow-sm text-sm font-bold text-secondary hover:text-primary hover:shadow-md transition-all"
               >
                 <BookOpen className="w-4 h-4" />
                 {section.articleLink.label}

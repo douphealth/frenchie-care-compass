@@ -74,9 +74,9 @@ const OptionalEmailSignup = ({ answers, plan }: Props) => {
             placeholder="your@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-11 rounded-xl bg-background text-base"
+            className="h-11 rounded-xl bg-background text-base md:text-base"
           />
-          <label className="flex items-start gap-2 text-xs text-foreground/80 leading-snug">
+          <label className="flex min-h-11 items-start gap-2 py-1.5 text-xs text-foreground/80 leading-snug">
             <input
               type="checkbox"
               checked={consent}

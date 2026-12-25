@@ -17,7 +17,7 @@ const SocialProof = () => (
       href="https://frenchyfab.com/editorial-policy/"
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline"
+      className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-primary underline"
     >
       <BookOpen className="w-3.5 h-3.5" />
       Read the FrenchyFab editorial policy

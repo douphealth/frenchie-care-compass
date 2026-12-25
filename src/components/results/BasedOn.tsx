@@ -16,9 +16,9 @@ const BasedOn = () => (
       <summary className="cursor-pointer text-sm font-bold text-primary underline min-h-[44px] flex items-center">
         Show the {BASED_ON.length} guidelines and studies
       </summary>
-      <ul className="space-y-2 list-disc pl-5 mt-1">
+      <ul className="list-disc pl-5 mt-1">
         {BASED_ON.map((s) => (
-          <li key={s.url} className="text-xs text-foreground leading-relaxed">
+          <li key={s.url} className="py-2 text-xs text-foreground leading-relaxed">
             <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{s.label}</a>: {s.use}.
           </li>
         ))}

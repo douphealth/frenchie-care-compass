@@ -206,7 +206,8 @@ const Index = () => {
     <>
       {screen === 'landing' && <ExitIntentPopup onStartQuiz={() => setScreen('quiz')} />}
       {/* Every screen and question starts at its top, not where the button of the one before was. */}
-      <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo({ top: 0, behavior: 'instant' })}>
+      {/* initial={false}: the very first screen is there at once, only the changes between screens fade. */}
+      <AnimatePresence mode="wait" initial={false} onExitComplete={() => window.scrollTo({ top: 0, behavior: 'instant' })}>
         <motion.div
           key={screen + (screen === 'quiz' ? `-${step}` : '')}
           initial={{ opacity: 0 }}

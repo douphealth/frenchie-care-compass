@@ -23,10 +23,10 @@ const audienceTags = ['Puppies', 'Adults', 'Seniors', 'First-time owners', 'Hot 
 
 const LandingHero = ({ onStart }: Props) => (
   <div className="relative min-h-screen flex flex-col items-center justify-center px-5 py-10 md:py-16">
-      <a href="/account" className="absolute top-4 right-4 text-xs font-bold text-muted-foreground hover:text-foreground">
+      <a href="/account" className="absolute top-1 right-2 inline-flex min-h-11 items-center px-3 text-xs font-bold text-muted-foreground hover:text-foreground">
         Account
       </a>
-    <div className="max-w-lg w-full text-center space-y-6">
+    <div className="max-w-lg w-full text-center space-y-6 flex flex-col">
       {/* Hero image */}
       <motion.div
         initial={{ opacity: 0, scale: 0.94 }}
@@ -66,7 +66,7 @@ const LandingHero = ({ onStart }: Props) => (
       </div>
 
       {/* What it covers */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="order-2 md:order-none flex flex-wrap items-center justify-center gap-2">
         {coverageItems.map(({ icon: Icon, text }) => (
           <div key={text} className="flex items-center gap-1.5 text-xs font-bold text-foreground/85 bg-muted/70 px-2.5 py-1.5 rounded-lg border border-border/60">
             <Icon className="w-3.5 h-3.5 text-secondary" />
@@ -76,7 +76,7 @@ const LandingHero = ({ onStart }: Props) => (
       </div>
 
       {/* Badges */}
-      <div className="flex items-center justify-center gap-3 md:gap-4">
+      <div className="order-2 md:order-none flex items-center justify-center gap-3 md:gap-4">
         {badges.map(({ icon: Icon, text }) => (
           <div key={text} className="flex items-center gap-1.5 text-xs md:text-sm text-muted-foreground">
             <Icon className="w-3.5 h-3.5 text-secondary" />
@@ -86,14 +86,14 @@ const LandingHero = ({ onStart }: Props) => (
       </div>
 
       {/* Trust signals */}
-      <div className="flex items-center justify-center gap-2">
+      <div className="order-2 md:order-none flex items-center justify-center gap-2">
         <p className="text-xs text-muted-foreground">
           <span className="font-bold text-foreground">Free plan, no email needed</span> · Not a substitute for vet care
         </p>
       </div>
 
       {/* Who it's for */}
-      <div className="flex flex-wrap items-center justify-center gap-1.5">
+      <div className="order-2 md:order-none flex flex-wrap items-center justify-center gap-1.5">
         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mr-1">Built for:</span>
         {audienceTags.map(tag => (
           <span key={tag} className="text-[10px] font-bold text-foreground/80 bg-muted/50 px-2 py-0.5 rounded-full">
@@ -103,7 +103,7 @@ const LandingHero = ({ onStart }: Props) => (
       </div>
 
       {/* CTA */}
-      <div className="space-y-2">
+      <div className="order-1 md:order-none space-y-2">
         <Button
           onClick={onStart}
           size="lg"
@@ -118,7 +118,7 @@ const LandingHero = ({ onStart }: Props) => (
       </div>
 
       {/* FrenchyFab link */}
-      <p className="text-[11px] text-muted-foreground">
+      <p className="order-3 md:order-none text-[11px] text-muted-foreground">
         More breed-specific guides & product picks at{' '}
         <a href="https://frenchyfab.com" target="_blank" rel="noopener noreferrer" className="font-bold text-secondary hover:underline">
           FrenchyFab.com

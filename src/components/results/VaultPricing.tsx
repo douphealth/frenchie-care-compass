@@ -64,7 +64,7 @@ const VaultPricing = ({ answers, onDetails }: Props) => {
     <section
       id="pricing"
       aria-labelledby="pricing-title"
-      className="no-print mt-6 rounded-2xl border-2 border-warning/60 bg-gradient-to-br from-warning/10 via-warning/5 to-card p-5"
+      className="no-print mt-6 scroll-mt-4 rounded-2xl border-2 border-warning/60 bg-gradient-to-br from-warning/10 via-warning/5 to-card p-5"
     >
       <h2 id="pricing-title" className="text-lg font-black text-foreground font-display text-center">
         Free plan or the full {VAULT_PRODUCT_NAME}
@@ -127,13 +127,13 @@ const VaultPricing = ({ answers, onDetails }: Props) => {
         {refundLine()} {sellerLine()}
       </p>
       <p className="text-center text-xs text-muted-foreground mt-1">
-        You pay on Stripe. The price is in US dollars, and Stripe may also offer your own currency. The Vault opens here once Stripe confirms it. General education, not veterinary advice.
+        You pay on Stripe. The price is in US dollars, and Stripe may also offer your own currency. After paying you come back here, your Vault opens, and we email you a link that opens it again on any device. General education, not veterinary advice.
       </p>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-bold">
-        <button type="button" onClick={onDetails} className="text-primary underline">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 text-xs font-bold">
+        <button type="button" onClick={onDetails} className="inline-flex min-h-11 items-center text-primary underline">
           See everything inside
         </button>
-        <a href="/payment-success?restore=1" className="text-muted-foreground underline">
+        <a href="/payment-success?restore=1" className="inline-flex min-h-11 items-center text-muted-foreground underline">
           Already bought? Restore purchase
         </a>
       </div>

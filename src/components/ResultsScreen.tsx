@@ -6,6 +6,7 @@ import PlanResults from './PlanResults';
 import { PlanSection } from '@/lib/planGenerator';
 import { QuizAnswers } from '@/lib/quizData';
 import ProfileCard from './results/ProfileCard';
+import JumpLinks from './results/JumpLinks';
 import LockedModules from './results/LockedModules';
 import CalorieCard from './results/CalorieCard';
 import BoasScorecard from './results/BoasScorecard';
@@ -181,8 +182,8 @@ const ResultsScreen = ({ plan, answers, onUpdate, onStartOver, onUpgrade }: Prop
             <span className="text-3xl">🐾</span>
           </motion.div>
 
-          <div className="flex justify-end mb-2">
-            <a href="/account" className="text-xs font-bold text-muted-foreground hover:text-foreground">Account</a>
+          <div className="flex justify-end -mt-3">
+            <a href="/account" className="inline-flex min-h-11 items-center px-3 -mr-3 text-xs font-bold text-muted-foreground hover:text-foreground">Account</a>
           </div>
           <h1 className="text-2xl md:text-3xl font-black text-foreground font-display leading-tight">
             Your Personalized
@@ -205,12 +206,13 @@ const ResultsScreen = ({ plan, answers, onUpdate, onStartOver, onUpgrade }: Prop
 
         {/* Profile Summary Card */}
         <ProfileCard answers={answers} />
+        <JumpLinks sections={plan} offer={showPricing} />
 
         {/* Clinical engine modules */}
         <div className="space-y-4 mt-5">
-          <CalorieCard answers={answers} onUpdate={onUpdate} />
-          <BoasScorecard value={answers.breathing} onChange={(breathing) => onUpdate({ breathing })} />
-          <HeatStressMeter answers={answers} />
+          <div id="food" className="scroll-mt-4"><CalorieCard answers={answers} onUpdate={onUpdate} /></div>
+          <div id="breathing" className="scroll-mt-4"><BoasScorecard value={answers.breathing} onChange={(breathing) => onUpdate({ breathing })} /></div>
+          <div id="heat" className="scroll-mt-4"><HeatStressMeter answers={answers} /></div>
           {EMERGENCY_GUIDES_FREE && <EmergencyGuides answers={answers} />}
         </div>
 
@@ -314,7 +316,7 @@ const ResultsScreen = ({ plan, answers, onUpdate, onStartOver, onUpgrade }: Prop
               href="https://frenchyfab.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline"
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary hover:underline"
             >
               Visit FrenchyFab.com <ChevronRight className="w-3.5 h-3.5" />
             </a>

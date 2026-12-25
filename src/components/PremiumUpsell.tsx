@@ -103,7 +103,7 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
         </p>
       </div>
       <p className="text-center text-xs text-muted-foreground mt-2">
-        One payment on Stripe. No subscription. The price is in US dollars, and Stripe may also offer your own currency. The Vault opens here once Stripe confirms the payment.
+        One payment on Stripe. No subscription. The price is in US dollars, and Stripe may also offer your own currency. After paying you come back here, your Vault opens, and we email you a link that opens it again on any device.
       </p>
       {recoveryMessage && (
         <p className="text-center text-xs text-muted-foreground mt-2">{recoveryMessage}</p>
@@ -258,15 +258,15 @@ const PremiumUpsell = ({ onSkip, answers }: Props) => {
             value={recoveryEmail}
             onChange={(event) => setRecoveryEmail(event.target.value)}
             placeholder="Email used at checkout"
-            className="flex-1 h-11 rounded-xl border border-border bg-background px-3 text-sm"
+            className="flex-1 min-w-0 h-11 rounded-xl border border-border bg-background px-3 text-base"
           />
-          <button type="submit" className="text-sm font-bold text-primary px-2">
+          <button type="submit" className="min-h-11 text-sm font-bold text-primary px-3">
             Restore
           </button>
         </form>
         <button
           onClick={onSkip}
-          className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors py-2"
+          className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors min-h-11 py-2"
         >
           No thanks, continue with free plan →
         </button>

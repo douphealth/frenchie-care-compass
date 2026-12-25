@@ -219,7 +219,7 @@ const PaymentSuccess = () => {
             value={recoveryEmail}
             onChange={(event) => setRecoveryEmail(event.target.value)}
             placeholder="checkout email"
-            className="w-full h-11 rounded-xl border border-border bg-background px-3 text-sm"
+            className="w-full h-11 rounded-xl border border-border bg-background px-3 text-base"
           />
           <Button type="submit" variant="outline" className="w-full h-11 rounded-xl font-bold gap-2">
             <Mail className="w-4 h-4" />

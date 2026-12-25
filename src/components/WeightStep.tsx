@@ -75,7 +75,7 @@ const WeightStep = ({ answers, onPatch, onValid }: Props) => {
         <legend className="sr-only">Body score</legend>
         <p className="text-sm font-bold text-foreground">Body score, 1 (very thin) to 9 (very heavy)</p>
         <p className="text-xs text-muted-foreground mt-1 mb-3">Look from above and feel the ribs with flat fingers. Then choose the closest number.</p>
-        <div className="grid grid-cols-9 gap-1">
+        <div className="grid grid-cols-9 gap-0.5 min-[360px]:gap-1 -mx-2 min-[360px]:mx-0">
           {Object.keys(BODY_SCORES).map(Number).map((n) => (
             <button
               key={n} type="button" aria-pressed={answers.bodyCondition === n} aria-label={`Body score ${n}: ${BODY_SCORES[n]}`}
