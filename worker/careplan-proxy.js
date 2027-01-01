@@ -805,7 +805,6 @@ function rewriteLegacy(body, env, rename) {
     .replaceAll(WP_ENDPOINT, `${PUBLIC_ORIGIN}/api/ffab-care/v1`)
     .replaceAll('https://frenchie-care-compass.lovable.app', PUBLIC_ORIGIN)
     .replaceAll('frenchie-care-compass.lovable.app', 'care-plan.frenchyfab.com')
-    .replaceAll('https://zyxsijqazzhuudhmfitw.supabase.co', PUBLIC_ORIGIN)
     .replace(/<script[^>]+src=["']\/~flock\.js["'][^>]*><\/script>/gi, '');
   for (const [from, to] of OVERLAY) out = out.replaceAll(from, () => to);
   const tag = env?.AMAZON_TAG === undefined ? DEFAULT_AMAZON_TAG : String(env.AMAZON_TAG).trim();
